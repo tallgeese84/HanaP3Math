@@ -2,7 +2,7 @@
  * hq_* storage remain in index.html. Never derive mastery from legacy stars. */
 (function(){
 'use strict';
-const C=HanaCurriculum,L=HanaLearning,T=HanaLessons,K=HanaCoach,$=id=>document.getElementById(id),esc=C.esc;
+const C=HanaCurriculum,L=HanaLearning,T=HanaLessons,K=HanaCoach,S=HanaSlips,$=id=>document.getElementById(id),esc=C.esc;
 let learning=L.clean(null),session=null,year=3,running=false,ready=false,method='keyboard',stage='understand';
 let lastTick=Date.now(),lastActivity=Date.now();
 let saveChain=Promise.resolve(),liveStroke=null,savingDraft=false;
@@ -111,6 +111,7 @@ function renderCurrent(){
  if(c.done){const b=$('blank');if(b)b.innerHTML=answerText();}
  renderThinking();
  renderWordSupport();
+ renderStepCheck();
  lastTick=lastActivity=Date.now();
  if(!c.done&&ttsQuestions())say(s.phrase);
 }
@@ -240,21 +241,57 @@ function setInput(m){
  saveDraft();method=m==='write'&&!NET?'keyboard':m;
  const entry=current()?.entry||'';savingDraft=true;answerUI();q.entry=entry;renderEntry();savingDraft=false;persist();
 }
+// After a miss the box starts empty: the old answer cannot be sent again by
+// tapping Check, and a new digit never joins the old ones.
+function clearEntry(){
+ const c=current();if(!c||c.spec.kind!=='key')return;
+ const old=savingDraft;savingDraft=true;
+ try{c.entry='';c.answerStrokes=[];if(method==='write'&&NET)wpClear(true);else{q.entry='';renderEntry();}$('typedAnswer').value='';}finally{savingDraft=old;}
+}
 function answer(correct,btn,response,override=null){
  const c=current();if(!running||session.phase==='lesson'||!c||c.done)return;
  audio()?.resume?.().catch(()=>{});tick();
- const value=response??(c.spec.kind==='key'?parseEntry():null),feedback=correct?null:(override||K.feedback(c.spec,value));
- c.attempts||=[];if(c.attempts.length<30)c.attempts.push({id:uid(),at:Date.now(),response:value,display:c.spec.kind==='choice'?(c.spec.choices.find(o=>o.v===value)?.t||String(value)):c.spec.kind==='parts'?String(value):q.entry,correct,feedback:feedback?.tag||null});
+ const value=response??(c.spec.kind==='key'?parseEntry():null);
+ const display=c.spec.kind==='choice'?(c.spec.choices.find(o=>o.v===value)?.t||String(value)):c.spec.kind==='parts'?String(value):q.entry;
+ c.attempts||=[];
+ // An answer already marked wrong is not a new attempt. It costs no try and
+ // brings the reveal no closer; she is asked to change her working first.
+ if(!correct&&c.attempts.some(a=>!a.correct&&a.display===display)){
+  c.sameAnswer=Math.min(99,(c.sameAnswer||0)+1);
+  $('quizSpeech').textContent=`You have already tried ${c.spec.money?'$':''}${display}. Change your working, then check again.`;
+  clearEntry();persist();return;
+ }
+ const feedback=correct?null:(override||K.feedback(c.spec,value));
+ if(c.attempts.length<30)c.attempts.push({id:uid(),at:Date.now(),response:value,display,correct,feedback:feedback?.tag||null,method:c.spec.kind==='key'?method:c.spec.kind});
  document.querySelectorAll('[data-confidence]').forEach(b=>b.disabled=true);
  if(correct){settle(!c.tries&&!c.hints&&!c.lessonHelp&&!c.repeated&&c.confidence!=='guess',false);if(btn)btn.classList.add('right');}
  else{
   c.tries++;q.tries=c.tries;padLocked=false;
-  c.lastFeedback=feedback.message;$('quizSpeech').textContent=c.lastFeedback;$('obstacleRow').hidden=false;
+  // Multi-step questions: find the step that went wrong before trying again.
+  if(!c.stepCheck&&session.kind!=='checkin')c.stepCheck=S.start(c.spec);
+  const working=c.strokes?.length||Object.values(c.notes||{}).some(Boolean);
+  c.lastFeedback=feedback.message+(feedback.tag==='calculation-slip'&&c.spec.wordProblem&&!working&&!c.stepCheck?' Writing each step in ✎ Think helps.':'');
+  $('quizSpeech').textContent=c.lastFeedback;$('obstacleRow').hidden=false;
   $('revealButton').hidden=c.tries<2;
   if(btn){btn.classList.add('wrong');setTimeout(()=>btn.classList.remove('wrong'),500);}
   sndOops();stopAllAudio();if(wrongVoice)playVoice('retry');
+  clearEntry();renderStepCheck();
   persist();
  }
+}
+// One box per step, shown only after a wrong answer. A right step is
+// confirmed; a missed step shows its calculation, then its worked value.
+function renderStepCheck(){
+ $('stepCheck')?.remove();const c=current();if(!c||c.done||!c.stepCheck)return;
+ const p=S.prompt(c.stepCheck,c.spec),box=document.createElement('section');box.id='stepCheck';box.className='helpbox step-check';box.setAttribute('aria-label','Check your steps');
+ box.innerHTML='<h3>Check your steps</h3>'+(p?`<form id="stepForm" novalidate><label for="stepInput">Step ${p.index+1} of ${p.count} · ${esc(p.text)}</label><div class="step-row">${p.money?'<span class="part-unit">$</span>':''}<input id="stepInput" inputmode="${p.money||p.dec?'decimal':'numeric'}" autocomplete="off" maxlength="9">${p.unit?`<span class="part-unit">${esc(p.unit)}</span>`:''}<button class="btn" type="submit">Check step</button></div></form>`:'')+`<p role="status" id="stepStatus">${esc(c.stepCheck.feedback||'Type what you got for this step. We’ll find where the slip is.')}</p>`;
+ ($('wordSupport')||$('helpBox')||$('qvis')).after(box);
+ const form=$('stepForm');if(!form)return;
+ form.onsubmit=e=>{
+  e.preventDefault();tick();const r=S.submit(c.stepCheck,c.spec,$('stepInput').value);
+  if(r.status==='format'){$('stepStatus').textContent=r.message;return;}
+  c.stepCheck.feedback=r.message;persist();renderStepCheck();$('stepInput')?.focus();
+ };
 }
 function settle(independent,revealed,manual=false){
  const c=current();if(!c||c.done)return;
@@ -263,6 +300,7 @@ function settle(independent,revealed,manual=false){
  const event={id:c.id,session:session.id,skill:c.spec.skill,year:c.spec.year,tier:c.spec.tier,at:Date.now(),independent:!!independent,correct:!revealed&&!manual,manual,lessonHelp:!!c.lessonHelp,hints:c.hints,tries:c.tries,revealed,elapsedMs:c.elapsed+Math.max(0,Date.now()-c.started),signature:c.spec.signature,question:c.spec.qtext,answer:c.spec.ans,notes:c.notes,strokes:c.strokes,attempts:c.attempts||[],confidence:c.confidence||'unreported',obstacle:c.obstacle||null,phase:c.phase||'practice',reviewGapMs:Math.max(0,Math.min(c.reviewGapMs||0,c.started-L.exposure(learning,c.spec.skill))),form:c.spec.form||K.form(c.spec),family:c.spec.family,bankRevision:c.spec.bankRevision,sourceId:c.spec.sourceId,sourcePaper:c.spec.sourcePaper,sourceQuestion:c.spec.sourceQuestion,sourcePage:c.spec.sourcePage,repeated:!!c.repeated,course:session.kind==='course',activeMs:c.activeMs??null,answerDisplay:answerText(),money:!!c.spec.money,updatedAt:Date.now()};
  if(c.nightlyPlan)event.nightlyPlan={...c.nightlyPlan};
  const wordSupport=window.HanaWordSupport?.evidence(c.wordSupport);if(wordSupport)event.wordSupport=wordSupport;
+ const stepCheck=S.evidence(c.stepCheck);if(stepCheck)event.stepCheck=stepCheck;if(c.sameAnswer)event.sameAnswer=c.sameAnswer;
  learning=L.merge(learning,{events:[event]});session.results.push(event);
  const nextEvidence=L.evidence(learning,c.spec.skill);
  // Offer two smaller foundation steps inside a daily session. Explicit focus
@@ -342,6 +380,8 @@ function commitWorking(){
 $('answerForm').onsubmit=e=>{
  e.preventDefault();if(padLocked||!current())return;
  const text=$('typedAnswer').value.trim();
+ // An empty box after a miss keeps the feedback on screen; extra taps on Check do nothing.
+ if(!text&&current().tries&&current().lastFeedback&&!current().done)return;
  if(!/^\d+(?:\.\d{1,3})?$/.test(text)||(q.money&&!/^\d+(?:\.\d{1,2})?$/.test(text))||(!q.allowDot&&text.includes('.'))){$('quizSpeech').textContent=q.allowDot?'Enter a number, using a decimal point if needed.':'Enter a whole number.';return;}
  q.entry=text;current().entry=text;submitEntry();
 };

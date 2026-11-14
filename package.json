@@ -1,6 +1,6 @@
 {
   "name": "hana-maths-studio",
-  "version": "27.0.0",
+  "version": "28.0.0",
   "private": true,
   "description": "Singapore P3 and P4 maths practice with Hana's family audio",
   "scripts": {
@@ -12,7 +12,8 @@
     "test:exams": "node tests/exam-flow.cjs",
     "test:nightly": "node tests/nightly-flow.cjs",
     "test:partwhole": "node tests/part-whole-browser.cjs",
-    "test:earned": "node tests/course-earned-browser.cjs"
+    "test:earned": "node tests/course-earned-browser.cjs",
+    "test:slips": "node tests/slips-browser.cjs"
   },
   "engines": {
     "node": ">=20"

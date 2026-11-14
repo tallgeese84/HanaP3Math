@@ -1,7 +1,7 @@
 // Atomic app-shell cache. Family audio is core; artwork is cached on demand.
-const CACHE = 'pokequest-hana-h27';
+const CACHE = 'pokequest-hana-h28';
 const PREFIX = 'pokequest-hana-';
-const CORE = ['./grownup-gate.js?v=h27','./nightly-priority-core.js?v=h27','./nightly-plan.js?v=h27','./','./index.html','./manifest.json','./hana-voice.json','./hana-avatar.png','./digit-net.json','./icon-192.png','./icon-512.png','./studio.css?v=h27','./curriculum.js?v=h27','./learning.js?v=h27','./lessons.js?v=h27','./word-support.js?v=h27', './studio.js?v=h27','./coach.js?v=h27','./learning-review.js?v=h27','./progress.js?v=h27','./drive-mirror.js?v=h27','./problems.js?v=h27','./exam-style.js?v=h27','./course.js?v=h27','./papers.js?v=h27','./plan-ui.js?v=h27','./exam-bank.js?v=h27','./exam-library.js?v=h27','./art/1.png','./art/4.png','./art/7.png','./art/25.png','./art/133.png'];
+const CORE = ['./grownup-gate.js?v=h28','./nightly-priority-core.js?v=h28','./nightly-plan.js?v=h28','./','./index.html','./manifest.json','./hana-voice.json','./hana-avatar.png','./digit-net.json','./icon-192.png','./icon-512.png','./studio.css?v=h28','./curriculum.js?v=h28','./slips.js?v=h28','./learning.js?v=h28','./lessons.js?v=h28','./word-support.js?v=h28', './studio.js?v=h28','./coach.js?v=h28','./learning-review.js?v=h28','./progress.js?v=h28','./drive-mirror.js?v=h28','./problems.js?v=h28','./exam-style.js?v=h28','./course.js?v=h28','./papers.js?v=h28','./plan-ui.js?v=h28','./exam-bank.js?v=h28','./exam-library.js?v=h28','./art/1.png','./art/4.png','./art/7.png','./art/25.png','./art/133.png'];
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(CORE);await self.skipWaiting();})());
 });

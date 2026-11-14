@@ -1,3 +1,17 @@
+# h28 — calculation slips, step checks and keep moving
+
+Based on a review of practice to 11 Nov 2026: most recent wrong answers to part-whole problems had the right plan with one column off, were answered with a reminder about wholes and parts, and were often re-submitted unchanged within a second until the solution was shown.
+
+- **Repeated answers cost nothing.** An answer already marked wrong is not counted as another try and brings the solution no closer. The answer box is cleared after a miss, and taps on Check with an empty box keep the feedback on screen. The count of repeated taps is saved as `sameAnswer`.
+- **Feedback matches the mistake.** Named misreadings keep their own message (total of the known parts, one part forgotten, “more”/“fewer” reversed, answer unfinished). A near miss now says which column to check (“505 is very close, so your plan looks right. Check the tens column again. Did you regroup?”). Anything else on a multi-step question opens a step check. The whole-and-parts reminder is no longer the default reply.
+- **Step check.** After a wrong answer on a multi-step question, the app asks for each intermediate result in turn (for example “Sold altogether = ?”). A right step is confirmed; a missed step shows its calculation, then its worked value. Steps come from the question's own verified working. Using a worked step counts as support.
+- **Levels and re-teaching follow the idea, not the arithmetic.** A slip she corrects herself on the next try, without help, no longer breaks a run of three or steps the level down; it still never counts as an independent answer or towards readiness. The lesson is shown again only when the idea is in doubt. Model prompts for part-whole problems appear after trouble with the model, not after slips, and now fade after two good unprompted answers.
+- **Keep moving** (on by default; switch in June plan → Plan settings). A skill with 30 or more questions over 5 or more days that is still not ready stops blocking new topics. It stays in every session as daily practice, is never counted as ready, and at most three skills are carried at once. A skill is not started while its prerequisite is being carried, if another is open.
+- **Varied stories.** Level-1 part-whole problems rotate four contexts instead of one. Level-1 comparison problems mix “more” and “fewer”.
+- **Parent view and private review.** Advice for a long-running skill says what kind of mistakes it is producing. The review lists recent first-answer mistakes per skill as slip, model or other, the skills in daily practice, step-check outcomes and the input method of each answer. These are classifications of answers, not diagnoses.
+- Fix: a before-and-after money problem could show a negative amount in its working.
+- Report version, page assets and offline cache are h28.
+
 # h25 — keep earned progress, show current review separately
 
 - Backfill and preserve historical course readiness milestones in the existing learning record. Deduplicate answer identities conservatively; support, repeats and lesson checks do not manufacture credit.

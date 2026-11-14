@@ -51,7 +51,7 @@ function model(tier,full,shape){return tier===1?full():tier===2?shape():drawOwn;
 function q(o){
  const unit=o.unit||'';
  const out={qtext:o.qtext,ans:o.ans,kind:'key',help:o.help,vis:o.vis||'',unit,eq:(o.money?'$':'')+blank+(unit&&!o.money?' '+unit:''),phrase:o.qtext,data:o.data,steps:o.steps,wordProblem:true};
- if(o.money)out.money=true;if(o.dec)out.dec=true;
+ if(o.money)out.money=true;if(o.dec)out.dec=true;if(o.misconceptions)out.misconceptions=o.misconceptions;
  const shown=o.money?cash(o.ans):o.dec?String(o.ans):fmt(o.ans)+(unit?' '+unit:'');
  out.fact=`${shown}. ${o.steps.join(' ')}`;
  return out;
@@ -61,11 +61,17 @@ function q(o){
 function p3partwhole(c,tier){
  const [A,B]=c.pick(names);
  if(tier===1){
+  // Several stories share one structure, so practice is not one sentence with new numbers.
   const total=c.int(400,999),am=c.int(100,Math.floor(total/3)),pm=c.int(50,Math.floor(total/3)),ans=total-am-pm,item=c.pick(['apples','buns','oranges','muffins']);
-  return q({qtext:`A stall had ${total} ${item}. It sold ${am} ${item} in the morning and ${pm} ${item} in the afternoon. How many ${item} were left?`,ans,unit:item,data:{type:'left',total,parts:[am,pm]},
-   help:'Draw one bar for all the '+item+'. Cut off the two parts that were sold. The part left is the unknown.',
-   steps:[`Sold altogether: ${am} + ${pm} = ${am+pm}.`,`Left: ${total} − ${am+pm} = ${ans}.`],
-   vis:model(1,()=>bars([{name:'All',segs:[{v:am,text:String(am)},{v:pm,text:String(pm)},{v:ans,unknown:true,text:'?'}]}],{top:{text:String(total)},label:'One bar cut into sold and left parts'}),null)});
+  const [qtext,unit,type,firstLabel,lastLabel,bar,help]=c.pick([
+   [`A stall had ${total} ${item}. It sold ${am} ${item} in the morning and ${pm} ${item} in the afternoon. How many ${item} were left?`,item,'left','Sold altogether','Left','All','Draw one bar for all the '+item+'. Cut off the two parts that were sold. The part left is the unknown.'],
+   [`A library had ${total} books on its shelves. ${am} books were borrowed on Monday and ${pm} books on Tuesday. How many books were still on the shelves?`,'books','left','Borrowed altogether','Still on the shelves','Books','Draw one bar for all the books. Cut off the two parts that were borrowed. The part still on the shelves is the unknown.'],
+   [`${total} pupils went on a school trip. ${am} pupils went by bus and ${pm} pupils went by train. The rest walked. How many pupils walked?`,'pupils','missing','Bus and train','Walked','Pupils','The whole is every pupil on the trip. Bus, train and walking are its three parts. Add the two known parts, then take them from the whole.'],
+   [`A farmer picked ${total} mangoes. She packed ${am} mangoes into boxes and gave ${pm} mangoes to her neighbours. How many mangoes did she have left?`,'mangoes','left','Packed and given','Left','Mangoes','Draw one bar for all the mangoes. Cut off the part packed and the part given away. The part left is the unknown.']
+  ]);
+  return q({qtext,ans,unit,data:{type,total,parts:[am,pm]},help,
+   steps:[`${firstLabel}: ${am} + ${pm} = ${am+pm}.`,`${lastLabel}: ${total} − ${am+pm} = ${ans}.`],
+   vis:model(1,()=>bars([{name:bar,segs:[{v:am,text:String(am)},{v:pm,text:String(pm)},{v:ans,unknown:true,text:'?'}]}],{top:{text:String(total)},label:'One bar cut into two known parts and the unknown part'}),null)});
  }
  if(tier===2){
   const a=c.int(1200,3500),b=c.int(1000,3000),x=c.int(800,2500),total=a+b+x;
@@ -83,11 +89,14 @@ function p3partwhole(c,tier){
 function p3compare(c,tier){
  const [A,B]=c.pick(names),item=c.pick(things);
  if(tier===1){
-  const x=c.int(120,800),d=c.int(30,300),ans=2*x+d;
-  return q({qtext:`${A} has ${x} ${item}. ${B} has ${d} more ${item} than ${A}. How many ${item} do they have altogether?`,ans,unit:item,data:{type:'more-total',x,d},
-   help:`Draw ${B}'s bar longer than ${A}'s by ${d}. Find ${B}'s amount first, then add both bars.`,
-   steps:[`${B}: ${x} + ${d} = ${x+d}.`,`Altogether: ${x} + ${x+d} = ${ans}.`],
-   vis:bars([{name:A,segs:[{v:x,text:String(x)}]},{name:B,segs:[{v:x,text:String(x)},{v:d,text:String(d),fill:KNOWN}]}],{brace:'?',label:`${B}'s bar is ${d} longer than ${A}'s`})});
+  // “More” and “fewer” are mixed from the first level, so direction is read, not assumed.
+  const x=c.int(120,800),fewer=c.random()<.4,d=c.int(30,fewer?Math.min(300,x-60):300),other=fewer?x-d:x+d,ans=x+other;
+  const direction={tag:'comparison-direction',message:fewer?`“Fewer” means ${B} has the smaller amount. Take away to find ${B}'s ${item}.`:`“More” means ${B} has the larger amount. Add to find ${B}'s ${item}.`};
+  return q({qtext:`${A} has ${x} ${item}. ${B} has ${d} ${fewer?'fewer':'more'} ${item} than ${A}. How many ${item} do they have altogether?`,ans,unit:item,data:{type:'more-total',x,d,fewer},
+   help:fewer?`Draw ${B}'s bar shorter than ${A}'s by ${d}. Find ${B}'s amount first, then add both bars.`:`Draw ${B}'s bar longer than ${A}'s by ${d}. Find ${B}'s amount first, then add both bars.`,
+   steps:[`${B}: ${x} ${fewer?'−':'+'} ${d} = ${other}.`,`Altogether: ${x} + ${other} = ${ans}.`],
+   misconceptions:[{value:other,tag:'unfinished',message:`That is how many ${B} has. The question asks for both children together.`},{value:fewer?2*x+d:2*x-d,...direction}].filter(m=>m.value!==ans&&m.value>0),
+   vis:fewer?bars([{name:A,segs:[{v:other,text:''},{v:d,text:String(d),fill:KNOWN}],end:String(x)},{name:B,segs:[{v:other,text:''}]}],{brace:'?',label:`${B}'s bar is ${d} shorter than ${A}'s`}):bars([{name:A,segs:[{v:x,text:String(x)}]},{name:B,segs:[{v:x,text:String(x)},{v:d,text:String(d),fill:KNOWN}]}],{brace:'?',label:`${B}'s bar is ${d} longer than ${A}'s`})});
  }
  if(tier===2){
   const x=c.int(1000,4000),d=c.int(120,900),fewer=c.random()<.5,other=fewer?x+d:x-d,ans=x+other;
@@ -194,7 +203,7 @@ function p4units(c,tier){
 function p4beforeafter(c,tier){
  const [A,B]=c.pick(names),item=c.pick(things);
  if(tier===1){
-  const a=c.int(12,80),b=c.int(10,60),left=c.int(15,120),got=c.random()<.5?c.int(10,50):0,first=left-got+a+b;
+  const a=c.int(12,80),b=c.int(10,60),left=c.int(15,120),got=c.random()<.5?c.int(10,Math.min(50,left-5)):0,first=left-got+a+b;
   if(first<=0)return p4beforeafter(c,tier);
   return q({qtext:got?`${A} spent $${a} on a book and $${b} on a bag. Then Grandma gave ${A} $${got}. ${A} now has $${left}. How much money did ${A} have at first?`:`${A} spent $${a} on a book and $${b} on a bag. ${A} had $${left} left. How much money did ${A} have at first?`,ans:first*100,money:true,data:{type:'backwards',a,b,got,left},
    help:'Work backwards from the end. Undo each step in reverse order.',

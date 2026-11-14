@@ -1,5 +1,5 @@
 /* Bounded, fading support within the existing question. Never a mastery certificate. */
-(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('./learning.js'));else root.HanaWordSupport=factory(root.HanaLearning);})(typeof globalThis==='undefined'?this:globalThis,function(L){
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('./learning.js'),require('./slips.js'));else root.HanaWordSupport=factory(root.HanaLearning,root.HanaSlips);})(typeof globalThis==='undefined'?this:globalThis,function(L,S){
 'use strict';
 const SKILL='p3-wppartwhole';
 function outline(spec){
@@ -21,7 +21,11 @@ function choose(state,spec,{kind='daily',phase='practice'}={}){
  const model=outline(spec);if(!model||!['daily','course'].includes(kind)||phase==='recall')return null;
  const recent=L.clean(state).events.filter(e=>e.skill===SKILL&&!e.manual).slice(-8);
  // Fade after a supported question: the next changed story is a genuine unprompted check.
- if(recent.length<4||recent.filter(L.independent).length>Math.floor(recent.length/2)||recent.at(-1)?.wordSupport?.used)return null;
+ // These prompts teach the model, so only trouble with the model asks for them: an
+ // answer with the right plan and one column wrong does not. Prompted questions are
+ // left out of the count, otherwise alternate prompting could never fade (h28).
+ const ok=e=>L.independent(e)||S.slipOnly(e),own=recent.filter(e=>!e.wordSupport?.used);
+ if(recent.length<4||recent.at(-1)?.wordSupport?.used||own.filter(e=>!ok(e)).length<2||own.length>=2&&own.slice(-2).every(ok))return null;
  return {version:1,used:true,stage:0,checks:[],model};
 }
 function answer(state,choice,at=Date.now()){

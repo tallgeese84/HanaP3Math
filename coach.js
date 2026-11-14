@@ -1,6 +1,7 @@
 /* Small authored applications plus conservative feedback. No learner data or AI keys. */
 (function(root){
 'use strict';
+const S=typeof module==='object'&&module.exports?require('./slips.js'):root.HanaSlips;
 const forms={};
 const applications={};
 const add=(ids,make)=>ids.split(' ').forEach(id=>forms[id]=make);
@@ -32,6 +33,7 @@ add('p3-wppartwhole',(r,t)=>{
  // the answer. Tier 3 leaves the second amount to be worked out by Hana.
  q.supportVisual=P.bars([{name:'Parts',segs:[{v:1,text:String(a)},{v:1,text:t===3?`${a} + ${b-a}`:String(b)},{v:1,text:findWhole?String(left):'?',unknown:!findWhole}]}],{top:{text:findWhole?'?':String(whole)},label:findWhole?'Find the starting whole from the given parts':'Find the missing part inside the whole',caption:'Lengths are not to scale. Label and check each part.'});
  q.wordProblem=true;q.data={type:'part-whole-application',parts:[a,b,left],whole,findWhole};
+ q.steps=[...(t===3?[`Second part: ${a} + ${b-a} = ${b}.`]:[]),...(findWhole?[`Given away: ${a} + ${b} = ${a+b}.`,`At first: ${a+b} + ${left} = ${whole}.`]:[`Known parts: ${a} + ${b} = ${a+b}.`,`Last box: ${whole} − ${a+b} = ${left}.`])];
  q.fact=`${q.ans} beads. ${t===3?`Second part: ${a} + ${b-a} = ${b}. `:''}${findWhole?`Whole: ${a} + ${b} + ${left} = ${whole}.`:`Known parts: ${a} + ${b} = ${a+b}. Missing part: ${whole} − ${a+b} = ${left}.`} Check: all three parts make ${whole}.`;
  return q;
 });
@@ -41,6 +43,9 @@ function transfer(C,id,tier,random=Math.random){
  return {...q,skill:id,year:skill.year,topic:skill.topic,title:skill.name,tier,form:id+':application',signature:id+'|'+q.qtext+'|'+q.ans};
 }
 function form(q){return q.form||q.skill+':'+q.qtext.replace(/\d+(?:\.\d+)?/g,'#').replace(/\s+/g,' ').slice(0,180);}
+// Order matters: a named misunderstanding first, then a calculation slip
+// (plan right, one column off), then a prompt to check the working step by
+// step. A near miss is never answered with a lesson about the model.
 function feedback(q,response){
  const value=typeof response==='number'?response:Number(response),a=Number(q.ans);
  const slip=q.misconceptions?.find(s=>Number.isFinite(s.value)&&Math.abs(s.value-value)<1e-6);
@@ -49,10 +54,15 @@ function feedback(q,response){
   const d=q.data||{},whole=d.whole??d.total,parts=d.parts||('a'in d?[d.a,d.a+d.d]:[]);
   if(!d.findWhole&&parts.length>=2&&value===parts[0]+parts[1])return {tag:'whole-vs-part',message:'That is the total of the known parts. Which part are we finding? The whole also includes the missing part.'};
   if(!d.findWhole&&parts.length>=2&&(value===whole-parts[0]||value===whole-parts[1]))return {tag:'missing-known-part',message:'Both known parts belong inside the whole. Combine them first, then find what remains.'};
-  return {tag:'whole-vs-part',message:d.findWhole?'The starting whole includes what was given away AND what is left. Label every part before adding.':'Label the whole, the known parts and the question mark. The whole equals all the parts together.'};
+  if(!d.findWhole&&parts.length>=2&&value===whole+parts[0]+parts[1])return {tag:'whole-vs-part',message:'The known parts are already inside the whole. Take them away from the whole to find the missing part.'};
+  if(d.findWhole&&parts.length===3&&[parts[0]+parts[1],parts[0]+parts[2],parts[1]+parts[2]].includes(value))return {tag:'whole-vs-part',message:'The starting whole includes what was given away AND what is left. Label every part before adding.'};
  }
  if(/place/.test(q.skill)&&a>0&&(value===a*10||value===a/10))return {tag:'place-value',message:'Check which place the digit is in. One place to the left is ten times as much.'};
  if(q.money&&value===a*100)return {tag:'money-units',message:'Check dollars and cents. The answer box is in dollars; 100 cents makes $1.'};
+ const near=q.kind==='key'?S.near(value,a,{dec:!!q.dec}):null;
+ if(near)return {tag:near.tag,message:S.message(near,q.money?'$'+(value/100).toFixed(2):String(value),{money:!!q.money,dec:!!q.dec})};
+ if(S.steps(q).length)return {tag:'check-steps',message:'Not yet. Let’s find where it went wrong, one step at a time.'};
+ if(q.skill==='p3-wppartwhole')return {tag:'whole-vs-part',message:q.data?.findWhole?'The starting whole includes what was given away AND what is left. Label every part before adding.':'Label the whole, the known parts and the question mark. The whole equals all the parts together.'};
  if(/frac/.test(q.skill)||q.skill.includes('equivalent'))return {tag:'fraction-check',message:'Check what counts as one whole, and whether the pieces are equal. Try a bar model.'};
  if(/area|dimension|composite/.test(q.skill))return {tag:'measure-choice',message:'Are you finding the space inside, the distance around, or a missing side? Label what the question asks for.'};
  if(/time/.test(q.skill))return {tag:'time-units',message:'Try a timeline. Remember that the minutes roll over at 60, not 100.'};

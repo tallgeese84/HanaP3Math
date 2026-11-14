@@ -35,3 +35,6 @@ h1,h2,h3{background:none;color:var(--ink);filter:none;text-shadow:none;text-alig
 
 /* Imported original paper pages remain readable on small screens. */
 #examLibrary{max-width:960px;width:95vw}#examLibrary input[type=file]{display:block;max-width:100%;margin-top:10px}.exam-page{display:block;width:100%;height:auto;background:white;margin:16px auto}#examList .btn{margin:5px 0;white-space:normal;text-align:left}#examReader .session-actions{position:sticky;top:0;background:var(--bg,#fff);padding:10px;z-index:1}
+/* h28: step-by-step check after a wrong answer */
+.step-check h3{margin:0 0 6px;font-size:16px}.step-check label{display:block;font-weight:600;margin-bottom:8px}.step-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.step-row input{width:150px;min-height:46px;font-size:21px;text-align:center;border:2px solid var(--edge);border-radius:12px;background:#fff;color:var(--ink)}.step-row input:focus{border-color:var(--accent)}.step-check [role=status]{margin:8px 0 0;font-size:15px}
+.plan-check{flex-direction:row!important;align-items:flex-start;gap:8px!important;flex-basis:100%;max-width:520px}.plan-check input{margin-top:3px}

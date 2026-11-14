@@ -74,7 +74,7 @@ add('comparison-chain','p3-wpcompare p3-wppartwhole p3-story',(c,t)=>{
  const first=c.int(250,900),gap=c.int(50,first-80),third=c.int(200,850),second=first-gap,total=second+third;
  return q(t===2?`A school has ${first} boys. It has ${gap} fewer girls than boys. How many children are there altogether?`:`A stall sold ${first} buns on Monday. It sold ${gap} fewer on Tuesday. It sold ${total} buns in total on Tuesday and Wednesday. How many buns did it sell on Wednesday?`,t===2?first+second:third,
   'Work out the smaller quantity first. Then check which quantities belong to the given total.',
-  [`${first} − ${gap} = ${second}.`,t===2?`Altogether: ${first} + ${second} = ${first+second}.`:`Wednesday: ${total} − ${second} = ${third}.`],{first,gap,total,t},
+  [`${t===2?'Girls':'Tuesday'}: ${first} − ${gap} = ${second}.`,t===2?`Altogether: ${first} + ${second} = ${first+second}.`:`Wednesday: ${total} − ${second} = ${third}.`],{first,gap,total,t},
   {unit:t===2?'children':'buns',misconceptions:[slip(t===2?2*first+gap:total-first,'comparison-direction','“Fewer” describes the smaller amount. Work out that amount before using the total.')]});
 });
 add('shopping-change','p3-money p3-wpmoney',(c,t)=>{

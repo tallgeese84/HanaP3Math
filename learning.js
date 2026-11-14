@@ -2,6 +2,7 @@
 (function(root){
 'use strict';
 const DAY=86400000;
+const S=typeof module==='object'&&module.exports?require('./slips.js'):root.HanaSlips;
 const manualSkills=new Set(['p3-drawlines','p4-construct','p4-drawsymmetry']);
 const skillId=id=>typeof id==='string'&&/^p[34]-[a-z]+$/.test(id)&&id.length<=40;
 const validEvent=e=>e&&typeof e.id==='string'&&typeof e.skill==='string'&&Number.isFinite(e.at)&&[1,2,3].includes(e.tier);
@@ -101,12 +102,17 @@ function evidence(state,id,now=Date.now()){
   // Respect the level actually attempted (including older app versions).
   if(e.tier!==attemptTier){attemptTier=e.tier;wins=0;needsHelp=0;}
   tier=e.tier;
-  if(independent(e)){wins++;needsHelp=0;}else{wins=0;needsHelp++;}
+  // A slip she fixed herself on the next try is not an independent answer,
+  // but it does not break a run of good modelling or call for a smaller step.
+  if(independent(e)){wins++;needsHelp=0;}else if(!S.selfCorrected(e)){wins=0;needsHelp++;}
   change='';
   if(wins>=3&&tier<3){tier++;change='stretch';}
   if((needsHelp>=2||e.revealed||e.tries>=2)&&tier>1){tier--;change='support';}
  }
- const reteach=!!last&&!independent(last)&&(last.revealed||last.tries>=2||recent.slice(-2).length===2&&recent.slice(-2).every(e=>!independent(e)));
+ // Re-teach the idea only when the idea is in doubt. A calculation slip with
+ // the right plan gets a column check and a step check instead of the lesson.
+ const doubt=e=>!independent(e)&&!S.slipOnly(e);
+ const reteach=!!last&&doubt(last)&&(last.revealed||last.tries>=2||recent.slice(-2).length===2&&recent.slice(-2).every(doubt));
  const onDays=new Set(all.filter(independent).map(e=>new Date(e.at+8*3600000).toISOString().slice(0,10))).size;
  // Lesson checks never count as practice evidence. One sitting is not secure.
  const delayed=all.filter(e=>independent(e)&&e.phase==='recall'&&e.reviewGapMs>=DAY).length;
@@ -131,5 +137,5 @@ function plan(state,skills,year,kind='daily',focus=null,now=Date.now()){
  const review=ranked.filter(x=>x.s.id!==focusSkill.s.id&&x.e.total>0&&!x.e.reteach).slice(0,2).map(x=>x.s.id);
  return [...Array(6-review.length).fill(focusSkill.s.id),...review];
 }
-const api={clean,merge,evidence,plan,independent,exposure,recommend,captureCourseEarned};if(typeof module==='object'&&module.exports)module.exports=api;else root.HanaLearning=api;
+const api={clean,merge,evidence,plan,independent,exposure,recommend,captureCourseEarned,selfCorrected:S.selfCorrected};if(typeof module==='object'&&module.exports)module.exports=api;else root.HanaLearning=api;
 })(typeof window==='undefined'?globalThis:window);

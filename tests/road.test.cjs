@@ -5,7 +5,7 @@ const nums=s=>(s.match(/\d+(?:\.\d+)?/g)||[]).map(Number);
 // Each answer is recomputed from the stored problem data with separate formulas.
 const oracle={
  left:d=>d.total-d.parts[0]-d.parts[1],missing:d=>d.total-d.parts[0]-d.parts[1],three:d=>d.total-2*d.a-d.d,
- 'more-total':d=>2*d.x+d.d,relational:d=>d.fewer?2*d.x+d.d:2*d.x-d.d,'sum-difference':d=>d.askBig?(d.total+d.d)/2:(d.total-d.d)/2,
+ 'more-total':d=>d.fewer?2*d.x-d.d:2*d.x+d.d,relational:d=>d.fewer?2*d.x+d.d:2*d.x-d.d,'sum-difference':d=>d.askBig?(d.total+d.d)/2:(d.total-d.d)/2,
  times:d=>d.total?(d.k+1)*d.n:d.k*d.n,'times-total':d=>d.askA?d.T/(d.k+1)*d.k:d.T/(d.k+1),'times-difference':d=>d.D/(d.k-1)*(d.k+1),
  share:d=>d.p*d.m/d.g,ceil:d=>Math.ceil(d.N/d.cap),floor:d=>Math.floor(d.N/d.cap),fill:d=>d.cap-d.N%d.cap,'boxes-money':d=>Math.floor(d.N/d.cap)*d.p*100,
  buy:d=>(d.k*d.p+d.b)*100,change:d=>d.k?d.note-d.k*d.a-d.b:d.note-d.a-d.b,ribbon:d=>d.total-d.k*d.p,rice:d=>d.total-d.g*d.d,water:d=>d.total-d.k*d.p,

@@ -617,17 +617,18 @@
     .choices button{ font-size:20px; }
   }
 </style>
-<link rel="stylesheet" href="studio.css?v=h27">
-<script src="grownup-gate.js?v=h27"></script>
-<script src="curriculum.js?v=h27"></script>
-<script src="learning.js?v=h27"></script>
-<script src="lessons.js?v=h27"></script>
-<script src="coach.js?v=h27"></script>
-<script src="learning-review.js?v=h27"></script>
-<script src="problems.js?v=h27"></script>
-<script src="exam-style.js?v=h27"></script>
-<script src="course.js?v=h27"></script>
-<script src="papers.js?v=h27"></script>
+<link rel="stylesheet" href="studio.css?v=h28">
+<script src="grownup-gate.js?v=h28"></script>
+<script src="curriculum.js?v=h28"></script>
+<script src="slips.js?v=h28"></script>
+<script src="learning.js?v=h28"></script>
+<script src="lessons.js?v=h28"></script>
+<script src="coach.js?v=h28"></script>
+<script src="learning-review.js?v=h28"></script>
+<script src="problems.js?v=h28"></script>
+<script src="exam-style.js?v=h28"></script>
+<script src="course.js?v=h28"></script>
+<script src="papers.js?v=h28"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -938,7 +939,7 @@
      2. add a line to CHANGELOG.md saying what changed
    The version shows under the title and in ☁️ → Check build.
    ============================================================ */
-const APP_VERSION = 'h27';
+const APP_VERSION = 'h28';
 /* ============================================================
    PokéMath Quest — Hana · Singapore MOE Primary 3 maths
    Numbers to 10&nbsp;000 · Add & Subtract · Multiply & Divide
@@ -3312,6 +3313,9 @@ function submitEntry(){
   audio();
   const v = parseEntry();
   if (v === null){
+    // h28: after a miss the box is empty and the feedback stays on screen.
+    const live = window.HanaStudio?.getSession?.()?.current;
+    if (live && live.tries && live.lastFeedback && !live.done) return;
     document.getElementById('quizSpeech').textContent = 'Type your answer, then press ✓';
     return;
   }
@@ -4079,14 +4083,14 @@ document.getElementById('buildTag').textContent = 'build ' + APP_VERSION;
 renderSoundButton();document.getElementById('cloudBtn').textContent='⋯';document.getElementById('cloudBtn').setAttribute('aria-label','Grown-up settings');
 window.hanaBoot = loadStars();
 </script>
-<script src="exam-bank.js?v=h27"></script>
-<script src="nightly-priority-core.js?v=h27"></script>
-<script src="word-support.js?v=h27"></script>
-<script src="studio.js?v=h27"></script>
-<script src="progress.js?v=h27"></script>
-<script src="drive-mirror.js?v=h27"></script>
-<script src="plan-ui.js?v=h27"></script>
-<script src="nightly-plan.js?v=h27"></script>
-<script src="exam-library.js?v=h27"></script>
+<script src="exam-bank.js?v=h28"></script>
+<script src="nightly-priority-core.js?v=h28"></script>
+<script src="word-support.js?v=h28"></script>
+<script src="studio.js?v=h28"></script>
+<script src="progress.js?v=h28"></script>
+<script src="drive-mirror.js?v=h28"></script>
+<script src="plan-ui.js?v=h28"></script>
+<script src="nightly-plan.js?v=h28"></script>
+<script src="exam-library.js?v=h28"></script>
 </body>
 </html>
