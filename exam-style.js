@@ -115,10 +115,35 @@ add('graph-reasoning','p3-bars p4-linegraphs',(c,t,id)=>{
   'Read the scale carefully. Use the days named in the question.',t===2?[`Monday ${v[0]}, Wednesday ${v[2]}.`,`Total: ${v[0]} + ${v[2]} = ${v[0]+v[2]}.`]:[`Monday to Thursday: ${v.join(' + ')} = ${v.reduce((a,b)=>a+b,0)}.`,`Still needed: ${target} − ${v.reduce((a,b)=>a+b,0)} = ${target-v.reduce((a,b)=>a+b,0)}.`],{v,target,scale,t},{unit:'visitors',vis:svg(body,'Library visitors by day; vertical scale in visitors',225),essentialVisual:true});
 });
 add('rounding-boundary','p4-round',(c,t)=>{
- const unit=c.pick([10,100,1000]),rounded=c.int(5,85)*unit,small=t===2,ans=small?rounded-unit/2:rounded+unit/2-1;
+ const unit=c.pick([10,100,1000]),group=unit===100&&c.random()<.5?c.int(100,999):c.int(5,85);
+ const rounded=group*unit,small=t===2,lower=rounded-unit/2,upper=rounded+unit/2,ans=small?lower:upper-1;
  return q(`A whole number rounds to ${rounded} to the nearest ${unit}. What is the ${small?'smallest':'greatest'} possible whole number?`,ans,
   'Find the halfway boundaries. The lower halfway value rounds up; the upper halfway value rounds to the next multiple.',
-  [`Numbers from ${rounded-unit/2} to ${rounded+unit/2-1} round to ${rounded}.`,`The ${small?'smallest':'greatest'} is ${ans}.`],{unit,rounded,small});
+  [`${lower} is halfway and rounds up to ${rounded}. The next halfway number, ${upper}, rounds up to ${rounded+unit}.`,`The whole numbers from ${lower} through ${upper-1} round to ${rounded}, so the ${small?'smallest':'greatest'} is ${ans}.`],{unit,rounded,small},
+  {bankRevision:'h29',misconceptions:[small?slip(lower+1,'rounding-endpoint','Check the whole number just below your answer. A halfway value rounds up.'):slip(upper,'rounding-endpoint','That number is halfway to the next multiple and rounds up. Try one whole number less.')]});
+});
+add('round-difference','p4-round',(c,t)=>{
+ const unit=t===2?c.pick([100,1000]):1000,half=unit/2,round=n=>Math.round(n/unit)*unit;
+ const bigGroup=c.int((t===2?12000:35000)/unit,(t===2?39000:99000)/unit);
+ const smallGroup=c.int(1000/unit,(t===2?9000:32000)/unit);
+ let aTail,bTail;
+ if(t===3||c.random()<.5){
+  // Tails straddle the halfway point, less than half a unit apart.
+  // Rounding the operands first is therefore wrong by exactly one unit.
+  const gap=c.int(1,half-1),low=c.int(half-gap,half-1);
+  [aTail,bTail]=c.random()<.5?[low+gap,low]:[low,low+gap];
+ }else{
+  aTail=c.int(0,unit-1);bTail=c.int(0,unit-1);
+ }
+ const a=bigGroup*unit+aTail,b=smallGroup*unit+bTail,exact=a-b,ans=round(exact),early=round(a)-round(b);
+ const place=unit===100?'hundred':'thousand',lower=Math.floor(exact/unit)*unit,mid=lower+half;
+ const misconceptions=[];
+ if(early!==ans)misconceptions.push(slip(early,'rounded-operands','Check the order: use both original numbers for the subtraction. Round only the difference.'));
+ if(exact!==ans)misconceptions.push(slip(exact,'unrounded-difference',`You found the exact difference. Now round it to the nearest ${place}.`));
+ return q(`Find the difference between ${a} and ${b}. Round your answer to the nearest ${place}.`,ans,
+  'Subtract the smaller whole number from the larger one first. Then round the result.',
+  [`Exact difference: ${a} − ${b} = ${exact}.`,exact===ans?`${exact} is already a multiple of ${unit}.`:`The halfway point between ${lower} and ${lower+unit} is ${mid}. ${exact} is ${exact===mid?'at':exact<mid?'below':'above'} it, so round ${exact<mid?'down':'up'} to ${ans}.`],
+  {a,b,unit},{bankRevision:'h29',misconceptions,choiceSlips:[early,exact,ans-unit,ans+unit].filter(n=>n!==ans)});
 });
 add('common-multiple-context','p4-factors',(c,t)=>{
  const [a,b]=c.pick([[4,6],[6,8],[3,5],[4,10],[6,9],[8,12]]),m=a*b/C.gcd(a,b),k=c.int(2,6),low=(k-1)*m+1,high=(k+1)*m-1;
@@ -219,7 +244,7 @@ add('two-way-table','p4-tables',(c,t)=>{
 
 function finish(f,c,t,id){
  const s=C.skills.find(s=>s.id===id),out=f.make(c,t,id);
- Object.assign(out,{skill:id,year:s.year,topic:s.topic,title:s.name,tier:t,family:f.id,bankRevision:REV,form:id+':'+f.id,wordProblem:!!s.wordProblem});
+ Object.assign(out,{skill:id,year:s.year,topic:s.topic,title:s.name,tier:t,family:f.id,bankRevision:out.bankRevision||REV,form:id+':'+f.id,wordProblem:!!s.wordProblem});
  out.signature=id+'|'+out.qtext+'|'+out.ans;return out;
 }
 function available(id,t){return families.filter(f=>f.skills.includes(id)&&f.tiers.includes(t));}
