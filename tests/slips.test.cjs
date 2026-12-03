@@ -171,7 +171,7 @@ test('keep moving: a long-practised skill stops blocking new topics, stays in ev
  const done=Course.status(ready(s,['p3-wppartwhole'],now-1000),C.skills,now);assert.deepEqual(done.carried.map(x=>x.id),['p3-wpcompare']);
  // The private review names carried skills and each skill's recent mistakes.
  const review=R.build(s,C.skills,{now,timeZone:'UTC'});
- assert.equal(review.appVersion,'h28');assert.deepEqual(review.learning.course.carried,['p3-wppartwhole','p3-wpcompare']);
+ assert.equal(review.appVersion,'h29');assert.deepEqual(review.learning.course.carried,['p3-wppartwhole','p3-wpcompare']);
  assert.deepEqual(review.skills.find(k=>k.id==='p3-wppartwhole').mistakes,{slip:12,model:0,other:0,total:12});
 });
 

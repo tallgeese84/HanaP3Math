@@ -122,9 +122,11 @@ async function until(fn,ms=8000,label='condition'){const t=Date.now();while(Date
   if(spec.essentialVisual)assert.ok($('qvis').querySelector('svg,table'),'required diagram shown');
   if(spec.kind==='key'){
    assert.equal($('typedAnswer').disabled,false);assert.equal($('answerForm').hidden,false);
-   $('typedAnswer').value=Number(spec.ans)===0?'1':'0'; // Valid wrong input for integer, decimal and money questions.
+   const premature=spec.family==='round-difference'?spec.misconceptions.find(m=>m.tag==='rounded-operands'):null;
+   $('typedAnswer').value=premature?String(premature.value):Number(spec.ans)===0?'1':'0';
    $('answerForm').dispatchEvent(new w.Event('submit',{cancelable:true}));
    assert.equal(session.current.done,false);assert.equal(session.current.tries,1);
+   if(premature)assert.ok($('quizSpeech').textContent.includes(premature.message),'round-first retry reaches the learner');
    $('typedAnswer').value=spec.money?(spec.ans/100).toFixed(2):String(spec.ans);
    $('answerForm').dispatchEvent(new w.Event('submit',{cancelable:true}));
   }else{
@@ -135,10 +137,10 @@ async function until(fn,ms=8000,label='condition'){const t=Date.now();while(Date
   }
   assert.equal(session.current.done,true,family.id+' accepted');
   const record=w.HanaReview.build(w.HanaStudio.getLearning(),w.HanaCurriculum.skills).learning.events.at(-1);
-  assert.equal(record.family,family.id);assert.equal(record.bankRevision,'h19');
+  assert.equal(record.family,family.id);assert.equal(record.bankRevision,spec.bankRevision);
   assert.ok($('quizSpeech').textContent.includes(spec.steps[0]),'worked solution is visible');
  }
- console.log('all 29 exam-style families: input enabled, grading, worked solutions and report provenance ok');
+ console.log('all exam-style families: input enabled, grading, worked solutions and report provenance ok');
  assert.deepEqual(errors,[],'no script errors');
  console.log('ALL FLOW CHECKS PASSED');process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});

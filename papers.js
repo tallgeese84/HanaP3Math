@@ -21,6 +21,7 @@ function toChoice(spec,r){
  let correct,wrong=[];
  if(spec.kind==='key'){
   const a=spec.ans;correct=fmtv(a);
+  if(spec.choiceSlips)wrong.push(...spec.choiceSlips.map(fmtv));
   const steps=spec.money?[100,10,1000,50]:spec.dec?[.1,.01,1,a*9]:[1,10,100,a>=1000?1000:2];
   for(const s of steps){wrong.push(fmtv(a+s));if(a-s>0)wrong.push(fmtv(a-s));}
   if(!spec.dec&&!spec.money&&a>=10){const d=String(a).split('');if(d.length>1&&d.at(-1)!==d.at(-2)){[d[d.length-1],d[d.length-2]]=[d[d.length-2],d[d.length-1]];wrong.push(d.join(''));}}

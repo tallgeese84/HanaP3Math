@@ -1,3 +1,7 @@
+# h29 — round a difference and find five-digit rounding boundaries
+
+P4 rounding at levels 2 and 3 now includes subtracting the original numbers and rounding the difference. All level-3 variants distinguish rounding before subtraction from rounding afterwards. Practice gives different feedback for early rounding and an exact but unrounded answer. Nearest-hundred boundary questions now also use targets from 10 000 to 99 900. The skill, course unit and saved progress retain their existing identifiers.
+
 # h28 — calculation slips, step checks and keep moving
 
 Based on a review of practice to 11 Nov 2026: most recent wrong answers to part-whole problems had the right plan with one column off, were answered with a reminder about wholes and parts, and were often re-submitted unchanged within a second until the solution was shown.

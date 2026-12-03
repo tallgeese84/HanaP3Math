@@ -28,6 +28,11 @@ function verify(q){
  case 'rectangle-context': near(d.t===2?x+d.gate:x+d.l*d.w,d.t===2?2*d.L+2*d.W:d.L*d.W,q.family);break;
  case 'graph-reasoning': near(d.t===2?x:x+d.v.reduce((a,b)=>a+b,0),d.t===2?d.v[0]+d.v[2]:d.target,q.family);assert.ok(d.v.every(v=>v%d.scale===0));break;
  case 'rounding-boundary': assert.equal(Math.round(x/d.unit)*d.unit,d.rounded);assert.notEqual(Math.round((x+(d.small?-1:1))/d.unit)*d.unit,d.rounded);break;
+ case 'round-difference': {
+  const delta=d.a-d.b;assert.ok(d.a<=100000&&d.a>d.b&&d.b>0);
+  assert.equal(x%d.unit,0);assert.ok(delta>=x-d.unit/2&&delta<x+d.unit/2);
+  break;
+ }
  case 'common-multiple-context': assert.equal(x%d.a,0);assert.equal(x%d.b,0);if(d.t===2){for(let k=1;k<x;k++)assert.ok(k%d.a||k%d.b);}else{assert.ok(x>d.low&&x<d.high);assert.equal(Array.from({length:d.high-d.low-1},(_,i)=>d.low+i+1).filter(v=>v%d.a===0&&v%d.b===0).length,1);}break;
  case 'fraction-reverse-set': near(d.t===2?x-x*d.n/d.d:x-x*d.n/d.d*2,d.known,q.family);assert.equal(x%d.d,0);break;
  case 'fraction-servings': if(d.t===2){assert.ok(x*d.d>=d.people&&(x-1)*d.d<d.people);}else near(x+d.people/d.d,d.pizzas,q.family);break;
@@ -48,11 +53,11 @@ function verify(q){
  }
 }
 function response(q){if(q.kind==='key')return q.money?(q.ans/100).toFixed(2):String(q.ans);if(q.kind==='choice')return q.ans;const e=q.expect;if(q.layout==='clock')return {h:e.h,m:e.m};if(q.layout==='units')return {a:e.a,b:e.b};if(q.layout==='remainder')return {q:e.q,r:e.r};const w=Math.floor(e.N/e.D),n=e.N%e.D;return n?{w:w||'',n,d:e.D}:{w};}
-test('29 new families across 37 existing skills: independent maths and grading checks',()=>{
+test('exam-style families across 37 skills: independent maths and grading checks',()=>{
  let count=0;
  for(const f of E.families)for(const id of f.skills)for(const t of f.tiers)for(let seed=1;seed<=180;seed++){
   const q=E.generate(id,t,random(seed*997+t),f.id);verify(q);count++;
-  assert.equal(q.family,f.id);assert.equal(q.tier,t);assert.equal(q.year,Number(id[1]));assert.equal(q.bankRevision,'h19');
+  assert.equal(q.family,f.id);assert.equal(q.tier,t);assert.equal(q.year,Number(id[1]));assert.equal(q.bankRevision,['rounding-boundary','round-difference'].includes(f.id)?'h29':'h19');
   assert.ok(q.help&&q.fact&&q.steps.length);assert.ok(!/undefined|NaN|Infinity/.test(q.qtext+q.fact+q.vis));
   if(q.kind==='key'){assert.ok(q.ans>=0&&Number.isFinite(q.ans));if(!q.dec)assert.ok(Number.isInteger(q.ans));}
   assert.equal(P.markItem({spec:q,marks:2},response(q)).correct,true,q.qtext);
@@ -64,7 +69,28 @@ test('29 new families across 37 existing skills: independent maths and grading c
   }
  }
  console.log('Verified',count,'new question instances, their solutions and accepted answer formats.');
- assert.equal(E.families.length,29);assert.equal(new Set(E.families.flatMap(f=>f.skills)).size,37);
+ assert.equal(E.families.length,30);assert.equal(new Set(E.families.flatMap(f=>f.skills)).size,37);
+});
+test('P4 rounding: order-of-operations feedback, distinct checkpoint choices and inclusive/exclusive endpoints',()=>{
+ const r=random(757),targets=new Set(),signs=new Set();
+ for(let i=0;i<20000;i++){
+  const t=2+i%2,b=E.generate('p4-round',t,r,'rounding-boundary');
+  if(b.data.unit===100&&[60000,45400].includes(b.data.rounded)&&t===3){
+   assert.equal(b.ans,b.data.rounded+49);targets.add(b.data.rounded);
+   assert.equal(K.feedback(b,b.ans+1).tag,'rounding-endpoint');
+  }
+  if(i>=600)continue;
+  const q=E.generate('p4-round',t,r,'round-difference'),{a,b:n,unit}=q.data;
+  const early=(Math.round(a/unit)-Math.round(n/unit))*unit;
+  if(t===3){assert.notEqual(early,q.ans);signs.add(Math.sign(early-q.ans));}
+  if(early!==q.ans){
+   assert.equal(K.feedback(q,early).tag,'rounded-operands');
+   assert.equal(P.markItem({spec:q,marks:2},String(early)).correct,false);
+   const mc=P.toChoice(q,r);assert.ok(mc.choices.some(o=>o.v===String(early)));assert.equal(mc.choices.filter(o=>o.v===mc.ans).length,1);
+  }else assert.ok(!q.misconceptions.some(s=>s.value===q.ans));
+  if(a-n!==q.ans)assert.equal(K.feedback(q,a-n).tag,'unrounded-difference');
+ }
+ assert.deepEqual([...targets].sort(),[45400,60000]);assert.equal(signs.size,2);
 });
 test('foundation levels stay intact; normal practice and applications use the new bank at the same year/tier',()=>{
  for(const id of new Set(E.families.flatMap(f=>f.skills))){
