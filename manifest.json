@@ -1,6 +1,6 @@
 {
-  "name": "Hana’s Maths Studio — P3 & P4",
-  "short_name": "Hana Maths",
+  "name": "Hana’s Maths and Chinese Studio",
+  "short_name": "Hana Studio",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f8f6fb",

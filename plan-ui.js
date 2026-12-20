@@ -11,11 +11,17 @@ let paper=null,paperTimer=null,lastTick=0,stroke=null;
 
 /* ---------- home ---------- */
 const card=document.createElement('section');card.className='course-card';card.id='courseCard';card.setAttribute('aria-labelledby','courseTitle');
-card.innerHTML=`<div class="course-top"><span class="eyebrow">Road to Singapore P4</span><span class="course-week" id="courseWeek"></span></div><h3 id="courseTitle">Your learning path</h3><div class="course-bar" aria-hidden="true"><span id="courseFill"></span></div><p class="course-meta" id="courseMeta"></p><div class="course-focus" id="courseFocus" aria-live="polite"></div><div class="home-actions"><button class="btn primary" id="startCourse">Today’s session →</button><button class="btn" id="resumePaper" hidden>Continue checkpoint</button><button class="btn" id="startPaper" hidden></button></div>`;
+card.innerHTML=`<div class="course-top"><span class="eyebrow">Maths · Road to Singapore P4</span><span class="course-week" id="courseWeek"></span></div><h3 id="courseTitle">Your learning path</h3><div class="course-bar" aria-hidden="true"><span id="courseFill"></span></div><p class="course-meta" id="courseMeta"></p><div class="course-focus" id="courseFocus" aria-live="polite"></div><div class="home-actions"><button class="btn primary" id="startCourse">Today’s session →</button><button class="btn" id="resumePaper" hidden>Continue checkpoint</button><button class="btn" id="startPaper" hidden></button></div>`;
 const actions=document.querySelector('#scr-home .home-actions');actions.before(card);
+document.querySelector('#scr-home .grade-toggle').insertAdjacentHTML('beforebegin','<button type="button" class="hwLaunch hana" id="hwLaunch" data-hw-open="today"><span class="hwMark" lang="zh-Hans">文</span><span class="hwInfo"><b>Chinese · P3</b><small></small><span class="hwTrack"><i></i></span></span><span aria-hidden="true">›</span></button>');
+document.addEventListener('huawen:return',()=>{renderHome();window.FamilyChinese?.repaint();});
 $('startDaily').classList.remove('primary');$('startDaily').textContent='Free practice';
-const note=actions.nextElementSibling;if(note&&note.classList.contains('muted'))note.textContent='Today’s session: about 20 minutes · lessons, word problems and review. Take a break and continue when you’re ready.';
-$('startCourse').onclick=()=>HanaStudio.start('course');
+const note=actions.nextElementSibling;if(note&&note.classList.contains('muted'))note.textContent='Maths practice takes about 20 minutes · lessons, word problems and review. Take a break and continue when you’re ready.';
+function chineseNext(){
+ const a=HanaStudio.getSession();
+ return !!(window.FamilyChinese&&!FamilyChinese.completed()&&!pendingPaper&&a?.kind==='course'&&a.index>=a.queue.length&&a.results?.length&&HanaReview.day(a.results.at(-1).at)===HanaReview.day(Date.now()));
+}
+$('startCourse').onclick=()=>chineseNext()?FamilyChinese.open():HanaStudio.start('course');
 $('startPaper').onclick=()=>{const st=K.status(learning(),C.skills);if(st.nextCheckpoint)openPaper(P.build(st.nextCheckpoint.id,C.skills));};
 $('resumePaper').onclick=()=>resumePaper();
 
@@ -43,6 +49,7 @@ function renderHome(){
  const cp=st.nextCheckpoint;$('startPaper').hidden=!cp||!!pendingPaper;
  if(cp)$('startPaper').textContent=`${cp.title.split(' · ')[0]} →`;
  $('resumePaper').hidden=true; // the primary button resumes the same checkpoint
+ if(chineseNext()){$('courseFocus').innerHTML='<strong>Maths finished · Chinese next</strong><span>Continue your handwriting and reading practice.</span>';$('startCourse').textContent='Continue to Chinese →';}
  $('startCourse').disabled=!HanaStudio.ready();
 }
 
@@ -135,7 +142,7 @@ function renderPanel(){
  const unitRows=st.units.map((u,i)=>`<tr class="${u.done?'done':u===st.current?'now':''}"><td>${i+1}. ${esc(u.title)}<small>P${u.year}</small></td><td>${shortDate(u.from)} – ${shortDate(u.due)}</td><td>${earned.units[i].earned}/${u.skills.length}</td><td>${u.ready}/${u.skills.length}${u.carried?` <small>+${u.carried} in daily practice</small>`:''}</td></tr>`).join('');
  const cpRows=st.checkpoints.map(cp=>{const p=cp.last;return `<li><strong>${esc(cp.title)}</strong> <span class="muted">· planned ${shortDate(cp.plannedFor)}</span><br>${p?`${p.score}/${p.max} (${Math.round(p.pct*100)}%, ${esc(p.band)}) on ${fmtDate(p.at)}`:cp.due?'<em>Ready to take now</em>':'Not yet'}${p?`<details><summary>Topics &amp; recommendations</summary><ul>${p.recs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><table class="mini-table">${p.topics.map(t=>`<tr><td>${esc(t.topic)}</td><td>${t.earned}/${t.max}</td></tr>`).join('')}</table></details>`:''}</li>`;}).join('');
  const practice=papers.filter(p=>!K.CHECKPOINTS.some(c=>c.id===p.cp));
- panel.innerHTML=`<h3>June plan · Road to Singapore P4</h3>
+ panel.innerHTML=`<h3>June plan · Maths · Road to Singapore P4</h3>
  <div class="plan-status" data-state="${st.state}"><strong>${stateLabel[st.state]}</strong><span>${Math.round(earned.progressPct*100)}% progress earned · ${Math.round(st.progressPct*100)}% currently ready · plan expects ${Math.round(st.expectedPct*100)}% today · target ${fmtDate(K.date(s.target))} (${st.daysLeft} days)</span></div>
  <ul class="plan-advice">${[...st.advice,...st.adjust.notes].map(a=>`<li>${esc(a)}</li>`).join('')||'<li>No changes needed.</li>'}${st.repairs.length?`<li>Repairing after the last checkpoint: ${esc(st.repairs.map(r=>C.skills.find(k=>k.id===r.skill)?.name).join(', '))}.</li>`:''}</ul>
  <details open><summary>Units and dates</summary><table class="mini-table plan-units"><thead><tr><th>Unit</th><th>Planned</th><th>Earned</th><th>Ready now</th></tr></thead><tbody>${unitRows}</tbody></table><p class="map-note">Earned progress records skills that previously met the readiness rule; it stays earned when later work needs review. Current readiness uses the latest eight answers: three independent, including two at level 2 or 3. Review, lesson support and checkpoints still follow current readiness. Earned progress is not a mastery certificate. Final ${s.consolidationWeeks} weeks before the target are kept for review and Checkpoint 5.</p></details>
