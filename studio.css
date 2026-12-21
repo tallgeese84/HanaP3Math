@@ -38,3 +38,31 @@ h1,h2,h3{background:none;color:var(--ink);filter:none;text-shadow:none;text-alig
 /* h28: step-by-step check after a wrong answer */
 .step-check h3{margin:0 0 6px;font-size:16px}.step-check label{display:block;font-weight:600;margin-bottom:8px}.step-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.step-row input{width:150px;min-height:46px;font-size:21px;text-align:center;border:2px solid var(--edge);border-radius:12px;background:#fff;color:var(--ink)}.step-row input:focus{border-color:var(--accent)}.step-check [role=status]{margin:8px 0 0;font-size:15px}
 .plan-check{flex-direction:row!important;align-items:flex-start;gap:8px!important;flex-basis:100%;max-width:520px}.plan-check input{margin-top:3px}
+
+/* The daily goal stays distinct from course and question progress. */
+[data-maths-time]{--clock:#7042a1;--track:#e7dcf4;--clock-bg:#f7f2fe}
+[data-maths-time].met{--clock:#216448;--track:#c4e2d3;--clock-bg:#eaf7f0}
+.maths-readout,#mathsBar{display:flex;align-items:center;gap:11px;color:var(--clock);font-size:16px}
+.maths-readout small{display:block;font-size:12px;font-weight:500;line-height:1.3}
+.maths-readout b,#thinkTime strong,#mathsBreak strong,.maths-parent strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+.maths-dial{position:relative;display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:conic-gradient(var(--clock) var(--maths-fill,0%),var(--track) 0)}
+.maths-dial:before{content:"";display:block;box-sizing:border-box;width:22px;height:22px;border-radius:50%;background:var(--clock-bg)}
+[data-maths-time]:not(.met) .maths-dial:after{content:"";position:absolute;top:9px;left:15px;width:6px;height:8px;border:solid var(--clock);border-width:0 0 2px 2px;border-radius:0 0 0 2px;transform:skewY(23deg)}
+.met .maths-dial:before{content:"✓";text-align:center;font-size:16px;line-height:22px;font-weight:800}
+#mathsToday,#mathsSummary,.maths-parent{padding:12px 14px;background:var(--clock-bg,var(--soft));border-radius:15px;margin:0 0 16px}
+#mathsToday b,#mathsSummary b{margin-left:auto}
+#mathsToday.met small{display:none}
+#mathsBar{position:sticky;top:6px;z-index:20;justify-content:space-between;max-width:790px;margin:0 auto 19px;padding:6px 8px 6px 15px;border-radius:17px;background:var(--clock-bg);border:1px solid var(--track);box-shadow:0 3px 10px #30213f09}
+#mathsBar b{margin-left:6px}
+#mathsPause{border-color:var(--track);color:var(--clock);font-weight:600;flex:none}
+#mathsBreak{max-width:440px}
+#thinkTime{color:var(--accent);font-size:14px}
+#mathsSaveWarning{color:#873716}
+@media(max-width:600px){
+  .maths-readout,#mathsBar{font-size:14px;gap:8px}
+  #mathsBar b{display:block;margin-left:0}
+  #mathsToday,#mathsSummary{padding:10px;flex-wrap:wrap}
+  #mathsPause{padding:8px 12px;font-size:14px}
+  #mathsBar{padding-left:10px;top:3px}
+}
+@media(max-width:370px){#mathsBar .maths-dial{display:none}}
