@@ -18,6 +18,7 @@ async function until(fn,ms=8000,label='condition'){const t=Date.now();while(Date
  }
  const errors=[];const vc=new VirtualConsole();vc.on('jsdomError',e=>{if(!/Not implemented|getContext|scrollTo|HTMLMediaElement/.test(e.message))errors.push(e.message);});vc.on('error',e=>errors.push(String(e)));
  const dom=await JSDOM.fromURL(BASE,{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,virtualConsole:vc,beforeParse(w){
+  w.structuredClone=structuredClone; // Used by the Chinese section of the combined parent report.
   const ctx=new Proxy({},{get:(t,k)=>k==='measureText'?()=>({width:10}):k==='getImageData'?()=>({data:new Uint8ClampedArray(4)}):typeof k==='string'?(()=>{}):undefined,set:()=>true});
   w.HTMLCanvasElement.prototype.getContext=()=>ctx;
   w.fetch=(u,o)=>fetch(new URL(u,BASE),o);
@@ -57,6 +58,9 @@ async function until(fn,ms=8000,label='condition'){const t=Date.now();while(Date
  }
  assert.ok(on('scr-summary'),'session reached the summary');
  assert.equal(answered,10,'ten questions in a course session');
+ assert.equal($('summaryChinese').hidden,true,'one quick set does not finish Maths for the day');
+ assert.match($('summaryAgain').textContent,/Keep going/);
+ assert.match($('startCourse').textContent,/session/i);
  assert.ok(lessons>=1,'the first new skill opens with its lesson');
  const ev=w.HanaStudio.getLearning().events;assert.equal(ev.length,10);assert.ok(ev.every(e=>e.course===true));
  console.log('course session ok · lessons',lessons,'· kinds',[...kinds].join(','));

@@ -7,19 +7,19 @@ const DAY=86400000;
 const learning=()=>HanaStudio.getLearning();
 const fmtDate=t=>new Date(t).toLocaleDateString('en-SG',{day:'numeric',month:'short',year:'numeric'});
 const shortDate=t=>new Date(t).toLocaleDateString('en-SG',{day:'numeric',month:'short'});
-let paper=null,paperTimer=null,lastTick=0,stroke=null;
+let paper=null,stroke=null;
 
 /* ---------- home ---------- */
 const card=document.createElement('section');card.className='course-card';card.id='courseCard';card.setAttribute('aria-labelledby','courseTitle');
-card.innerHTML=`<div class="course-top"><span class="eyebrow">Maths · Road to Singapore P4</span><span class="course-week" id="courseWeek"></span></div><h3 id="courseTitle">Your learning path</h3><div class="course-bar" aria-hidden="true"><span id="courseFill"></span></div><p class="course-meta" id="courseMeta"></p><div class="course-focus" id="courseFocus" aria-live="polite"></div><div class="home-actions"><button class="btn primary" id="startCourse">Today’s session →</button><button class="btn" id="resumePaper" hidden>Continue checkpoint</button><button class="btn" id="startPaper" hidden></button></div>`;
+card.innerHTML=`<div id="mathsToday" class="maths-readout" data-maths-time><span class="maths-dial" aria-hidden="true"></span><strong>Maths today<small>20-minute goal</small></strong><b data-maths-left></b></div><div class="course-top"><span class="eyebrow">Maths · Road to Singapore P4</span><span class="course-week" id="courseWeek"></span></div><h3 id="courseTitle">Your learning path</h3><div class="course-bar" aria-hidden="true"><span id="courseFill"></span></div><p class="course-meta" id="courseMeta"></p><div class="course-focus" id="courseFocus" aria-live="polite"></div><div class="home-actions"><button class="btn primary" id="startCourse">Today’s session →</button><button class="btn" id="resumePaper" hidden>Continue checkpoint</button><button class="btn" id="startPaper" hidden></button></div>`;
 const actions=document.querySelector('#scr-home .home-actions');actions.before(card);
 document.querySelector('#scr-home .grade-toggle').insertAdjacentHTML('beforebegin','<button type="button" class="hwLaunch hana" id="hwLaunch" data-hw-open="today"><span class="hwMark" lang="zh-Hans">文</span><span class="hwInfo"><b>Chinese · P3</b><small></small><span class="hwTrack"><i></i></span></span><span aria-hidden="true">›</span></button>');
+window.FamilyChinese?.repaint();
 document.addEventListener('huawen:return',()=>{renderHome();window.FamilyChinese?.repaint();});
 $('startDaily').classList.remove('primary');$('startDaily').textContent='Free practice';
-const note=actions.nextElementSibling;if(note&&note.classList.contains('muted'))note.textContent='Maths practice takes about 20 minutes · lessons, word problems and review. Take a break and continue when you’re ready.';
+const note=actions.nextElementSibling;if(note&&note.classList.contains('muted'))note.textContent='Take a break whenever you like. Your Maths time carries over between sets today.';
 function chineseNext(){
- const a=HanaStudio.getSession();
- return !!(window.FamilyChinese&&!FamilyChinese.completed()&&!pendingPaper&&a?.kind==='course'&&a.index>=a.queue.length&&a.results?.length&&HanaReview.day(a.results.at(-1).at)===HanaReview.day(Date.now()));
+ return !!(HanaMathsClock.done() && window.FamilyChinese && !FamilyChinese.completed() && !pendingPaper);
 }
 $('startCourse').onclick=()=>chineseNext()?FamilyChinese.open():HanaStudio.start('course');
 $('startPaper').onclick=()=>{const st=K.status(learning(),C.skills);if(st.nextCheckpoint)openPaper(P.build(st.nextCheckpoint.id,C.skills));};
@@ -49,6 +49,7 @@ function renderHome(){
  const cp=st.nextCheckpoint;$('startPaper').hidden=!cp||!!pendingPaper;
  if(cp)$('startPaper').textContent=`${cp.title.split(' · ')[0]} →`;
  $('resumePaper').hidden=true; // the primary button resumes the same checkpoint
+ if(HanaMathsClock.done()&&!unfinished&&!pendingPaper)$('startCourse').textContent='Extra Maths →';
  if(chineseNext()){$('courseFocus').innerHTML='<strong>Maths finished · Chinese next</strong><span>Continue your handwriting and reading practice.</span>';$('startCourse').textContent='Continue to Chinese →';}
  $('startCourse').disabled=!HanaStudio.ready();
 }
@@ -60,12 +61,11 @@ $('scr-summary').after(screen);screens.paper='scr-paper';
 let pendingPaper=null;
 async function loadPending(){try{const raw=JSON.parse(await store.get('hq_paper')||'null');pendingPaper=raw&&Array.isArray(raw.items)&&!raw.complete?raw:null;}catch{pendingPaper=null;}renderHome();}
 function savePaper(){if(paper&&!paper.complete){pendingPaper=paper;store.set('hq_paper',JSON.stringify(paper));}}
-function tickPaper(){const now=Date.now();if(paper&&!paper.complete&&$('scr-paper').classList.contains('on')&&!document.hidden&&paper.view==='question')paper.elapsedMs=(paper.elapsedMs||0)+Math.min(5000,now-lastTick);lastTick=now;const t=$('paperTime');if(t)t.textContent=Math.floor((paper?.elapsedMs||0)/60000)+' min';}
 function openPaper(p){HanaStudio.pause();paper={...p,view:'intro',index:0,elapsedMs:0};savePaper();mode='paper';show('paper');render();}
 function resumePaper(){if(!pendingPaper)return;HanaStudio.pause();paper=pendingPaper;if(paper.view==='results')paper.view='question';mode='paper';show('paper');render();}
-function leavePaper(){savePaper();clearInterval(paperTimer);paperTimer=null;}
+function leavePaper(){HanaMathsClock.set(null,null);savePaper();}
 function render(){
- clearInterval(paperTimer);lastTick=Date.now();paperTimer=setInterval(tickPaper,5000);
+ HanaMathsClock.set(paper.view==='question'?'paper':null,paper);
  $('paperBadge').textContent=paper.style||'Checkpoint';
  if(paper.view==='intro')return renderIntro();
  if(paper.view==='results')return renderResults();
@@ -114,7 +114,7 @@ function setupWorking(it){
 async function finishPaper(){
  const blank=paper.items.filter(i=>!answered(i)).length;
  if(blank&&!confirm(`${blank} question${blank>1?'s are':' is'} not answered yet. Finish anyway?`))return;
- tickPaper();
+ HanaMathsClock.set(null,null);
  const scored=P.score({...paper,items:paper.items.map(i=>({...i,response:i.response??null}))},C.skills),rec=P.record(scored);
  rec.items.forEach((x,i)=>x.working=paper.items[i].working||null);
  await HanaStudio.mergeLearning({papers:[rec]});
@@ -127,10 +127,11 @@ function renderResults(){
  const r=paper.result,pct=Math.round(r.pct*100);
  $('paperTitle').textContent='Checkpoint complete. Well done for finishing!';$('paperCount').textContent=r.title;$('paperProgress').value=$('paperProgress').max;
  $('paperBody').innerHTML=`<article class="card paper-score"><div class="score-big">${r.score}<small> / ${r.max}</small></div><p>${esc(r.band)} · ${pct}% of answer-check points</p><p class="map-note">Working is saved for a grown-up. Method marks are not graded automatically; this is not a school exam grade.</p>${r.sections.map(s=>`<div class="section-bar"><span>Section ${s.id}</span><div><i style="width:${s.max?Math.round(100*s.earned/s.max):0}%"></i></div><b>${s.earned}/${s.max}</b></div>`).join('')}</article><details class="card"><summary>See each question</summary>${r.items.map((i,k)=>`<div class="paper-review ${i.earned===i.marks?'ok':''}"><strong>${k+1}. ${esc(i.qtext)}</strong><span>Your answer: ${esc(i.response||'(none)')} · Answer: ${esc(String(i.answer))} · ${i.earned}/${i.marks}</span>${i.earned<i.marks?`<small>${esc(i.solution||'')}</small>`:''}</div>`).join('')}</details><p class="muted">Your next sessions will practise the questions that were tricky. A grown-up can see the full report in More → Hana’s progress.</p><div class="session-actions"><button class="btn primary" id="paperDone">Back to my studio</button></div>`;
- $('paperDone').onclick=()=>{paper=null;clearInterval(paperTimer);mode='home';show('home');renderHome();};
+ $('paperDone').onclick=()=>{paper=null;mode='home';show('home');renderHome();};
 }
 for(const id of ['dockHome','backBtn'])$(id).addEventListener('click',()=>{if(paper&&!paper.complete)leavePaper();},true);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){tickPaper();savePaper();}});
+window.addEventListener('pagehide',savePaper);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)savePaper();});
 
 /* ---------- parent plan ---------- */
 const panel=document.createElement('section');panel.id='planPanel';panel.className='plan-panel';

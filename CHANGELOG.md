@@ -1,3 +1,9 @@
+# h31 — a daily Maths clock
+
+The home screen, lessons, questions, Think pad and checkpoint practice show the time left towards a separate 20-minute Maths goal. Finishing a set early offers more Maths. Reaching the goal offers a way to finish without submitting an unfinished answer. Quiet thinking and audio count without taps. Breaks, menus, background tabs, games and Chinese do not count.
+
+The device’s calendar defines each day. Recent work intervals merge across reloads, backups and configured family sync without double-counting overlap. The parent view and private JSON review show daily Maths time separately from completed-question time. Existing answers, course progress and Chinese practice are unchanged.
+
 # h29 — round a difference and find five-digit rounding boundaries
 
 P4 rounding at levels 2 and 3 now includes subtracting the original numbers and rounding the difference. All level-3 variants distinguish rounding before subtraction from rounding afterwards. Practice gives different feedback for early rounding and an exact but unrounded answer. Nearest-hundred boundary questions now also use targets from 10 000 to 99 900. The skill, course unit and saved progress retain their existing identifiers.

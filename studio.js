@@ -4,15 +4,12 @@
 'use strict';
 const C=HanaCurriculum,L=HanaLearning,T=HanaLessons,K=HanaCoach,S=HanaSlips,$=id=>document.getElementById(id),esc=C.esc;
 let learning=L.clean(null),session=null,year=3,running=false,ready=false,method='keyboard',stage='understand';
-let lastTick=Date.now(),lastActivity=Date.now();
 let saveChain=Promise.resolve(),liveStroke=null,savingDraft=false;
 const prompts={understand:'What do you know? What must you find?',connect:'Would a bar model, a drawing or a known fact help?',solve:'Write the steps in your own way.',verify:'Check with another method. Does the answer make sense?'};
 const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 const current=()=>session?.current;
-// This is an engagement estimate, never a score or a speed requirement.
-function tick(){const now=Date.now(),c=current();if(running&&session?.phase!=='lesson'&&c&&!c.done&&!document.hidden&&!['progressDialog','mapDialog','moreDialog'].some(id=>$(id)?.open)&&now-lastActivity<60000)c.activeMs=(c.activeMs||0)+Math.min(5000,Math.max(0,now-lastTick));lastTick=now;}
-setInterval(tick,5000);
-for(const type of ['pointerdown','keydown','input'])document.addEventListener(type,()=>{tick();lastActivity=Date.now();},{passive:true});
+// Flush the foreground clock before changing an answer or leaving practice.
+function tick(){HanaMathsClock.refresh();}
 function changed(){window.dispatchEvent(new Event('hana:learning-changed'));}
 
 function readJSON(raw,fallback){try{return JSON.parse(raw)||fallback;}catch{return fallback;}}
@@ -34,7 +31,7 @@ async function reload(){
  session=raw&&Array.isArray(raw.queue)&&raw.queue.every(id=>C.skills.some(s=>s.id===id))&&Number.isInteger(raw.index)&&raw.index>=0&&raw.index<=raw.queue.length&&[3,4].includes(raw.year)?raw:null;
  if(session&&(!Array.isArray(session.results)||!session.current?.spec))session=null;
  year=Number(await store.get('hq_year'))===4?4:3;
- running=false;renderHome();renderMap();
+ running=false;HanaMathsClock.set(null,null);renderHome();renderMap();
 }
 function renderHome(){
  document.querySelectorAll('[data-year]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.year===year)));
@@ -47,7 +44,7 @@ function renderHome(){
  window.HanaPlan?.renderHome();
 }
 function pause(){
- tick();saveDraft();running=false;stopAllAudio();clearTimeout(q.lookTimer);clearSigns();persist();renderHome();
+ HanaMathsClock.set(null,null);saveDraft();running=false;stopAllAudio();clearTimeout(q.lookTimer);clearSigns();persist();renderHome();
 }
 function home(){pause();stopZap();stopRace();mode='home';renderBuddyHome();show('home');}
 function start(kind='daily',focus=null){
@@ -74,7 +71,6 @@ function makeQuestion(){
  if(session.kind==='exam'||(['daily','course'].includes(session.kind)&&session.index%3===2)){const imported=window.HanaExams?.select(learning,id,tier,{used:session.results.map(e=>e.sourceId).filter(Boolean),now});if(imported)spec=imported;}
  session.current={id:uid(),spec,tries:0,hints:0,entry:'',done:false,revealed:false,started:now,elapsed:0,activeMs:0,notes:{},strokes:[],answerStrokes:[],attempts:[],confidence:'unreported',phase:recall?'recall':application&&!spec.sourceId?'transfer':'practice',reviewGapMs:recall?gap:0,repeated:learning.events.some(e=>e.signature===spec.signature&&now-e.at<86400000)};
  if(session.nightlyPlan&&session.nightlySlots?.includes(session.index)){session.current.nightlyPlan={...session.nightlyPlan};window.HanaNightly?.started(session.nightlyPlan);}
- lastTick=lastActivity=now;
  stage='understand';session.phase='practice';session.taught||={};session.reteachFor||={};
  // Recall happens before a reminder. A replay remains available and marks help.
  if(!recall&&session.kind!=='checkin'&&(!session.taught[id]&&(session.index===0||!learning.lessons[id]))){openLesson('intro');return;}
@@ -112,7 +108,7 @@ function renderCurrent(){
  renderThinking();
  renderWordSupport();
  renderStepCheck();
- lastTick=lastActivity=Date.now();
+ HanaMathsClock.set(c.done?'feedback':'question',c.done?null:c);
  if(!c.done&&ttsQuestions())say(s.phrase);
 }
 // The model uses equal-width labelled parts: geometry never reveals the answer.
@@ -136,7 +132,7 @@ function openLesson(reason='replay'){
 function renderLesson(){
  const ls=session?.lesson,d=T.get(ls?.skill,ls?.variant);if(!d)return;
  learning.exposures[ls.skill]=Date.now();persist();
- running=true;mode='home';show('lesson');stopAllAudio();clearTimeout(q.lookTimer);clearSigns();
+ running=true;mode='home';show('lesson');HanaMathsClock.set('lesson',null);stopAllAudio();clearTimeout(q.lookTimer);clearSigns();
  const skill=C.skills.find(s=>s.id===ls.skill);
  $('lessonBadge').textContent=`Primary ${skill.year} · ${skill.topic}`;
  $('lessonCount').textContent=`${ls.slide+1} of 3`;$('lessonProgress').value=ls.slide+1;
