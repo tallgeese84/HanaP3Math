@@ -6,7 +6,7 @@ const script=document.currentScript, kid=script.dataset.student;
 const junior=kid==='jonah', advanced=kid==='euna';
 const cfg={
   jonah:{books:['early'],minutes:10,batch:3,title:'First characters',home:'Shark Academy',prize:'star'},
-  hana:{books:['p3','base'],minutes:20,batch:5,title:'Primary 3',home:'Hana’s studio',prize:'star'},
+  hana:{books:['base','p3'],minutes:20,batch:5,title:'P1–P3',home:'Hana’s studio',prize:'star'},
   euna:{books:['p5','p6','bridge','p3','base'],minutes:25,batch:6,title:'Upper primary',home:'Mochi',prize:'coin'}
 }[kid];
 if(!cfg)return;
@@ -104,7 +104,7 @@ function load(file){
 }
 async function start(){
  window.HuawenBooks=[];
- await Promise.all(['writer',...cfg.books,...(junior?[]:['read'])].map(load));
+ await Promise.all(['writer','pinyin',...cfg.books,...(junior?[]:['read'])].map(load));
  books=cfg.books.map(n=>window.HuawenBooks.find(b=>b.name===n));
  units=books.flatMap(b=>b.units.map(u=>({...u,book:b.name})));
  ink=Object.assign({},...books.map(b=>b.ink));lex=Object.assign({},...books.slice().reverse().map(b=>b.lex));
@@ -125,6 +125,8 @@ function mount(){
  dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
  for(const event of ['pointerdown','keydown','input','wheel'])root.addEventListener(event,()=>{if(!pause){tick();activeAt=performance.now();}},true);
  root.addEventListener('click',event=>{
+   const tone=event.target.closest('[data-tone]');
+   if(tone){speak(tone.dataset.tone);return;}
    let b=event.target.closest('[data-do]'); if(!b||b.disabled||!loaded)return;
    const k=b.dataset.do;
    if(k==='today')resume();
@@ -171,7 +173,7 @@ const on=(sel,fn)=>{const el=$(sel);if(el)el.onclick=fn;};
 const ct=(s,v)=>{const el=$(s);if(el)el.textContent=v;};
 const btn=(txt,act,cls='')=>'<button type="button" class="'+cls+'" data-do="'+act+'">'+txt+'</button>';
 function page(v,html,tab='today'){
- cancel();view=v;const main=$('main');main.innerHTML=html;main.scrollTop=0;
+ cancel();view=v;const main=$('main');main.innerHTML=html;main.scrollTop=0;pyMode();
  $('nav').innerHTML=pause?'':[['today','今日','Today'],['shelf','写字','Characters'],...(junior?[]:[['read','阅读','Stories']]),['log','进步','Progress']].map(([k,z,e])=>btn('<b lang="zh-Hans">'+z+'</b>'+e,k,k===tab?'on':'')).join('');
  $('#saving').hidden=!storageFail;
  tick();repaint();return token;
@@ -186,7 +188,7 @@ function speak(s,lang='zh-CN'){
  a.rate=junior?.74:.87;a.onerror=e=>{if(t===token&&!['canceled','interrupted'].includes(e.error))audioNote();};
  speechSynthesis.speak(a);
 }
-function audioNote(){const el=$('#audio');if(el){el.hidden=false;el.textContent='No Mandarin voice. Use pinyin or add a device voice.';}}
+function audioNote(){const el=$('#audio')||$('.toneStatus');if(el){el.hidden=false;el.textContent='No Mandarin voice. Use pinyin or add a device voice.';}}
 const sound='<button id="listen" aria-label="Listen in Mandarin"><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg> Listen</button>';
 const note='<small id="audio" hidden></small>';
 const row=()=>units.find(u=>u.id===S.unit)||units[0];
@@ -218,7 +220,7 @@ function resume(){
    if(mode==='essay')essay(r,true);else story(r,mode,true);
  }else if(mode==='dictate'){
    // Test a due word first, including characters learned in earlier lessons.
-   const due=Object.keys(S.chars).filter(k=>ink[k]&&S.chars[k].due&&S.chars[k].due<=Date.now()).sort((a,b)=>stat(a).due-stat(b).due);
+   const due=Object.keys(S.chars).filter(k=>ink[k]&&S.chars[k].due&&S.chars[k].due<=Date.now()&&units.some(t=>t.id[0]<=u.id[0]&&t.w.includes(k))).sort((a,b)=>stat(a).due-stat(b).due);
    const test=due[0]||c;
    write(u.w.includes(test)?u:units.find(t=>t.w.includes(test)),test,true);
  }else if(mode==='write')write(u,c);
@@ -252,8 +254,55 @@ function reward(){
    d.stars++;return ' · +1 '+cfg.prize;
  }catch{return '';}
 }
-function heading(u,title){
- return '<div class="heading"><div><small>'+unitName(u)+' · '+safe(u.title)+'</small><h1>'+title+'</h1></div>'+btn('Choose set','shelf','light')+'</div>';
+// Guided reading only. Never annotate a tone/recognition question, a hidden
+// handwriting target, a placement item, or an unseen oral passage.
+function annotated(text){
+ const chars=Array.from(text), dict=window.HuawenPinyin||{}, syllables=[];
+ for(let i=0;i<chars.length;){
+   let n=Math.min(4,chars.length-i),py;
+   while(n>0&&!(py=dict[chars.slice(i,i+n).join('')]))n--;
+   if(!n){syllables.push('');i++;continue;}
+   syllables.push(...py.split(' '));i+=n;
+ }
+ // Show spoken sandhi for 一 and 不, retaining the citation tone on the card.
+ for(let i=0;i<chars.length-1;i++){
+   const after=syllables[i+1],fourth=/[àèìòùǜ]/.test(after);
+   if(chars[i]==='不'&&fourth)syllables[i]='bú';
+   if(chars[i]==='一'&&syllables[i]==='yī'&&after&&chars[i-1]!=='第'&&
+     !'二三四五六七八九十百千万加是'.includes(chars[i+1])&&chars[i-1]!=='加'){
+     syllables[i]=chars[i-1]===chars[i+1]?'yi':fourth?'yí':'yì';
+   }
+ }
+ return '<span class="han" lang="zh-Hans">'+chars.map((c,i)=>syllables[i]&&c!=='□'?'<ruby>'+safe(c)+'<rt lang="zh-Latn">'+safe(syllables[i])+'</rt></ruby>':safe(c)).join('')+'</span>';
+}
+const showPy=()=>S.showPinyin!==false;
+function pyMode(){
+ const main=$('main'),show=showPy();
+ main.classList.toggle('no-pinyin',!show);
+ const old=main.querySelector('#pyToggle');
+ if(old)old.remove();
+ if(!main.querySelector('ruby'))return;
+ const toggle=document.createElement('button');
+ toggle.type='button';toggle.id='pyToggle';toggle.setAttribute('aria-pressed',String(show));
+ toggle.textContent=show?'Hide Pinyin':'Show Pinyin';
+ toggle.onclick=()=>{
+   S.showPinyin=!showPy();persist();
+   main.classList.toggle('no-pinyin',!showPy());
+   toggle.setAttribute('aria-pressed',String(showPy()));
+   toggle.textContent=showPy()?'Hide Pinyin':'Show Pinyin';
+   sizeWriters();
+ };
+ const bar=main.querySelector('.heading');
+ if(bar)bar.append(toggle);else main.prepend(toggle);
+}
+function tones(){
+ return '<details class="tones"><summary>四声 · Hear the four tones</summary>'+
+ '<div class="tone-grid">'+[['妈','mā','→','High'],['麻','má','↗','Rising'],['马','mǎ','↘↗','Dip'],['骂','mà','↘','Falling']].map(([c,p,a,l])=>
+ '<button type="button" data-tone="'+c+'"><b>'+p+' '+a+'</b><span lang="zh-Hans">'+c+'</span><small>'+l+'</small></button>').join('')+
+ '</div><p>Tap, listen and repeat.</p><small role="status" class="toneStatus"></small></details>';
+}
+function heading(u,title,hints=true){
+ return '<div class="heading"><div><small>'+unitName(u)+(hints?' · '+annotated(u.title):'')+'</small><h1>'+title+'</h1></div>'+btn('Choose set','shelf','light')+'</div>';
 }
 function dots(n,max){return '<div class="dots" aria-label="'+n+' of '+max+'">'+Array.from({length:max},(_,i)=>'<i class="'+(i<n?'fill':i===n?'next':'')+'"></i>').join('')+'</div>';}
 function write(u,c,dictation=false){
@@ -262,10 +311,10 @@ function write(u,c,dictation=false){
  const phrase=a[1],clue=phrase.replaceAll(c,'□'),say=()=>speak((['为','弹','觉','倒','脏','仔','尽','漂','假','差','似','晃','量','得','数','系','着','的','了','重','谁','便','称','长'].includes(c)?'':c+'。')+phrase);
  const model=hidden?'<div class="mystery">'+safe(clue)+'</div>':'<div id="model" aria-label="Stroke demonstration"></div>';
  const title=dictation?'Fill in the missing character':junior?(hidden?'Write it!':'Follow the strokes'):'Write the character';
- const stamp=page('work',heading(u,title)+'<div class="workspace"><section class="card source"><div class="example">'+model+'<div><div class="py">'+safe(a[0])+'</div><h2 lang="zh-Hans">'+safe(hidden?clue:phrase)+'</h2><p>'+safe(a[2])+'</p></div></div>'+
+ const stamp=page('work',heading(u,title,!hidden)+'<div class="workspace"><section class="card source"><div class="example">'+model+'<div><div class="py">'+safe(a[0])+'</div><h2 lang="zh-Hans">'+(hidden?safe(clue):annotated(phrase))+'</h2><p>'+safe(a[2])+'</p></div></div>'+
    '<div class="actions">'+sound+'<button id="demo">'+(hidden?'Show me':'Watch')+'</button></div>'+note+
-   (!hidden&&a[4]?'<p class="sample">'+safe(a[4])+'</p>':'')+
-   '<div class="lifetime"><div class="spread"><b>'+stage+'</b><strong id="count">'+n+' / 50</strong></div><progress max="50" value="'+n+'"></progress><small>'+(!soft?'Trace to 15':!hidden?'Lighter guide to 35':'Write from memory to 50')+' · '+ink[c].strokes.length+' stroke'+(ink[c].strokes.length===1?'':'s')+'</small></div></section>'+
+   (!hidden&&a[4]?'<p class="sample">'+annotated(a[4])+'</p>':'')+
+   (!hidden?tones():'')+'<div class="lifetime"><div class="spread"><b>'+stage+'</b><strong id="count">'+n+' / 50</strong></div><progress max="50" value="'+n+'"></progress><small>'+(!soft?'Trace to 15':!hidden?'Lighter guide to 35':'Write from memory to 50')+' · '+ink[c].strokes.length+' stroke'+(ink[c].strokes.length===1?'':'s')+'</small></div></section>'+
    '<section class="card padcard"><div class="spread"><b>'+(dictation?'No guide':junior?'Your turn':'This round')+'</b>'+(dictation?'':dots(S.batch,cfg.batch))+'<button id="redo" aria-label="Start this character again">↺ Retry</button></div><div id="pad" lang="zh-Hans"></div><div id="hint" role="status">'+(hidden?'Write without a guide.':'Start on the highlighted stroke.')+'</div></section></div>');
  let helped=false,misses=0,finished=false,playing=false;
  const loadedData=(ch,done)=>done(ink[ch]);
@@ -350,51 +399,52 @@ function pickQuiz(u,c,mode){
 }
 function question(u,c,mode){
  const q=pickQuiz(u,c,mode);
- const html=heading(u,q.q)+'<section class="card centre"><h2 class="big">'+safe(q.prompt)+'</h2><p class="meaning">'+safe(q.clue)+'</p>'+sound+note;
+ const html=heading(u,q.q,false)+'<section class="card centre"><h2 class="big">'+safe(q.prompt)+'</h2><p class="meaning">'+safe(q.clue)+'</p>'+sound+note;
  choice(html,q,mode,q.chosen,()=>{if(mode!=='tone')S.cursor++;advance();},'today');
  on('#listen',()=>speak(q.audio));if(junior)speak(q.chosen+'。'+q.audio);
 }
 function choice(html,q,mode,subject,next,tab){
  const a=q.choices;
- page('question',html+'<div class="choices '+(mode==='read'?'long':'')+'">'+a.map((x,i)=>'<button data-option="'+i+'">'+safe(x)+'</button>').join('')+'</div><div id="reply" role="status"></div></section>',tab);
+ page('question',html+'<div class="choices '+(mode==='read'?'long':'')+'">'+a.map((x,i)=>'<button data-option="'+i+'">'+(['read','cloze','word'].includes(mode)?annotated(x):safe(x))+'</button>').join('')+'</div><div id="reply" role="status"></div></section>',tab);
  let tried=false,locked=false;
  root.querySelectorAll('[data-option]').forEach((b,i)=>b.onclick=()=>{
    if(locked)return;const ok=a[i]===q.answer;
-   if(!tried)record(mode,subject,ok,{selected:a[i],answer:q.answer});
+   if(!tried)record(mode,subject,ok,{selected:a[i],answer:q.answer,pinyin:showPy()&&['read','cloze','word'].includes(mode)});
    if(!ok){tried=true;b.disabled=true;b.classList.add('miss');ct('#reply',junior?'Listen and try again.':'Try again. Look for a clue in the words.');if(q.audio)speak(q.audio);return;}
    locked=true;b.classList.add('right');
-   $('#reply').innerHTML='<p>'+safe((tried?'Now you have it. ':'✓ ')+q.explain)+'</p><button class="primary" id="go">Next →</button>';
-   if(q.audio)speak(q.audio);$('#go').focus({preventScroll:true});$('#go').scrollIntoView({block:'nearest'});on('#go',next);
+   $('#reply').innerHTML='<p>'+(tried?'Now you have it. ':'✓ ')+annotated(q.explain)+'</p><button class="primary" id="go">Next →</button>';
+   if(!$('#pyToggle'))pyMode();if(q.audio)speak(q.audio);$('#go').focus({preventScroll:true});$('#go').scrollIntoView({block:'nearest'});on('#go',next);
  });
 }
 function storyFor(u){
- let list=Object.keys(stories).filter(x=>advanced?/^[56]/.test(x):x[0]==='H');
+ let list=Object.keys(stories).filter(x=>x[0]===u.id[0]);
  if(!list.length)return null;
  let base=list.indexOf(u.id);if(base<0)base=0;
  const id=list[(base+S.round)%list.length];return units.find(x=>x.id===id);
 }
 function library(){
- const list=units.filter(x=>stories[x.id]&&(advanced||x.id.startsWith('H')));
- page('library','<div class="heading"><h1>阅读 · Stories</h1></div><section class="card list">'+list.map(u=>'<button data-read="'+u.id+'"><b>'+unitName(u)+' · '+u.title+'</b><small>'+safe(stories[u.id][0].slice(0,22))+'…</small><span>'+(S.answered[u.id]?'✓ ':'')+'›</span></button>').join('')+'</section>','read');
+ const list=units.filter(x=>stories[x.id]&&(advanced||/^[12H]/.test(x.id)));
+ page('library','<div class="heading"><h1>阅读 · Stories</h1></div><section class="card list">'+list.map(u=>'<button data-read="'+u.id+'"><b>'+unitName(u)+' · '+annotated(u.title)+'</b><small>'+annotated(stories[u.id][0].slice(0,22))+'…</small><span>'+(S.answered[u.id]?'✓ ':'')+'›</span></button>').join('')+'</section>','read');
  root.querySelectorAll('[data-read]').forEach(b=>b.onclick=()=>story(units.find(u=>u.id===b.dataset.read),'read',false));
 }
 function story(u,mode,daily){
+ if(mode==='cloze'&&/^[12H]/.test(u.id))mode='order';
  const [passage,q,yes,b,c,why,extraTask]=stories[u.id],top=heading(u,mode==='cloze'?'选词填空 · Choose a word':mode==='order'?'排句子 · Build a sentence':'阅读理解 · Read and think');
  const tab=daily?'today':'read',next=()=>{if(mode==='read')S.answered[u.id]=1;persist(true);
    if(daily)return advance();
-   if(mode==='read')return story(u,u.id.startsWith('H')?'order':'cloze',false);essay(u,false);};
+   if(mode==='read')return story(u,/^[12H]/.test(u.id)?'order':'cloze',false);essay(u,false);};
  if(mode==='order'){
   const tokens=extraTask.split('/'),order=rand(tokens);if(order.join('')===tokens.join(''))order.push(order.shift());
   page('question',top+'<section class="card"><p>Tap the words in order. Tap a word again to put it back.</p><div id="sentence"></div><div class="choices" id="pieces"></div><div id="reply" role="status"></div><button id="check" class="primary">Check</button></section>',tab);
   let built=[],missed=false;
   function paint(){
-    $('#sentence').innerHTML=built.map((x,i)=>'<button data-back="'+i+'">'+safe(order[x])+'</button>').join('');
-    $('#pieces').innerHTML=order.map((x,i)=>built.includes(i)?'':'<button data-pick="'+i+'">'+safe(x)+'</button>').join('');
+    $('#sentence').innerHTML=built.map((x,i)=>'<button data-back="'+i+'">'+annotated(order[x])+'</button>').join('');
+    $('#pieces').innerHTML=order.map((x,i)=>built.includes(i)?'':'<button data-pick="'+i+'">'+annotated(x)+'</button>').join('');
     root.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{built.splice(+b.dataset.back,1);paint();});
     root.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{built.push(+b.dataset.pick);paint();});
     $('#check').disabled=built.length!==order.length;
   }
-  paint();on('#check',()=>{
+  paint();pyMode();on('#check',()=>{
     const text=built.map(i=>order[i]).join(''),answer=tokens.join(''),ok=text===answer;
     if(!missed)record('order',u.id,ok);
     if(!ok){missed=true;ct('#reply','Try this order · '+answer);speak(answer);built=[];paint();return;}
@@ -402,13 +452,13 @@ function story(u,mode,daily){
   });return;
  }
  const [sentence,correct,bad,worse]=extraTask.split('/'),gap=mode==='cloze';
- const html=top+'<section class="card"><p class="passage">'+safe(gap?sentence:passage)+'</p>'+sound+note+'<h2>'+(gap?'哪个词语最恰当？':safe(q))+'</h2>';
+ const html=top+'<section class="card"><p class="passage">'+annotated(gap?sentence:passage)+'</p>'+sound+note+'<h2>'+annotated(gap?'哪个词语最恰当？':q)+'</h2>';
  choice(html,{choices:rand(gap?[correct,bad,worse]:[yes,b,c]),answer:gap?correct:yes,explain:gap?sentence.replace('□',correct):why},mode,u.id,next,tab);
  on('#listen',()=>speak(gap?sentence.replace('□','空格'):passage));
 }
 function essay(u,daily){
- const [passage,,,,,, ,prompt]=stories[u.id],high=!u.id.startsWith('H');
- page('essay',heading(u,high?'写作 · Write a response':'写话 · Your turn')+'<section class="card"><h2 class="question">'+safe(prompt)+'</h2><details><summary>Read the passage</summary><p class="passage">'+safe(passage)+'</p></details>'+
+ const [passage,,,,,, ,prompt]=stories[u.id],high=/^[56]/.test(u.id);
+ page('essay',heading(u,high?'写作 · Write a response':'写话 · Your turn')+'<section class="card"><h2 class="question">'+annotated(prompt)+'</h2><details><summary>Read the passage</summary><p class="passage">'+annotated(passage)+'</p></details>'+
  '<textarea lang="zh-Hans" rows="6" maxlength="1600" aria-label="Chinese draft" placeholder="'+(high?'先写下你的想法，再用细节说明。':'我想写……')+'"></textarea><small id="size"></small>'+
  '<details open><summary>Self-check · 自评</summary>'+ (high?['我回应了题目的要求。','我用具体的动作、对话或例子说明想法。','我检查了段落、用词和标点。']:['我写了完整的句子。','我检查了汉字和标点。']).map(t=>'<label><input type="checkbox">'+t+'</label>').join('')+'</details><p id="reply"></p>'+
  '<div class="actions"><button class="primary" id="submit">Review writing</button><button id="skip">Save for later</button></div></section>',daily?'today':'read');
@@ -429,7 +479,7 @@ function shelf(chosen){
  const rows=units.filter(t=>t.book===u.book),complete=x=>[...x.w].filter(c=>reps(c)>=50).length;
  const list=(chars,canWrite)=>'<div class="tiles">'+[...chars].map(c=>'<button data-char="'+c+'" data-write="'+Number(canWrite)+'" class="'+(canWrite&&reps(c)>=50?'met':'')+'"><strong>'+c+'</strong><small>'+safe(info(u,c)[0])+'</small>'+(canWrite?'<progress value="'+reps(c)+'" max="50"></progress><small>'+reps(c)+'/50</small>':'')+'</button>').join('')+'</div>';
  page('shelf','<div class="heading"><h1>写字 · Choose a set</h1>'+btn('Resume','today','primary')+'</div><section class="card">'+
-  '<div class="selectors"><select id="book" aria-label="Chinese course">'+cfg.books.map(k=>'<option '+(k===u.book?'selected':'')+' value="'+k+'">'+labels[k]+'</option>').join('')+'</select><select id="set" aria-label="Unit">'+rows.map(t=>'<option value="'+t.id+'" '+(u.id===t.id?'selected':'')+'>'+unitName(t)+' · '+t.title+' ('+complete(t)+'/'+t.w.length+')</option>').join('')+'</select></div>'+
+  tones()+'<div class="selectors"><select id="book" aria-label="Chinese course">'+cfg.books.map(k=>'<option '+(k===u.book?'selected':'')+' value="'+k+'">'+labels[k]+'</option>').join('')+'</select><select id="set" aria-label="Unit">'+rows.map(t=>'<option value="'+t.id+'" '+(u.id===t.id?'selected':'')+'>'+unitName(t)+' · '+t.title+' ('+complete(t)+'/'+t.w.length+')</option>').join('')+'</select></div>'+
   '<div class="spread"><h2>识写字 · Write</h2><button id="here" class="primary">Start set →</button></div>'+list(u.w,true)+
   (u.book==='p3'?'<h2>识读字 · Read</h2><p>Tap for sound and meaning. Reading does not count as handwriting.</p><div id="lookup" role="status"></div>'+note+list(u.r,false):'')+'</section>','shelf');
  $('#book').onchange=e=>shelf(units.find(t=>t.book===e.target.value).id);

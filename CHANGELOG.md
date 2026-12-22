@@ -1,3 +1,7 @@
+# h32 — Chinese reading and tone practice
+
+Guided Chinese lessons now offer tone-marked Pinyin above the characters, a show or hide button and four spoken examples. New learners start with P1. There are 23 new P1 and P2 reading passages with questions and sentence-building practice. Existing choices and progress stay in place.
+
 # h31 — a daily Maths clock
 
 The home screen, lessons, questions, Think pad and checkpoint practice show the time left towards a separate 20-minute Maths goal. Finishing a set early offers more Maths. Reaching the goal offers a way to finish without submitting an unfinished answer. Quiet thinking and audio count without taps. Breaks, menus, background tabs, games and Chinese do not count.
