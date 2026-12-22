@@ -27,7 +27,7 @@ const seconds=ms=>Math.ceil(ms/1000);
 const timer=ms=>Math.floor(seconds(ms)/60)+':'+String(seconds(ms)%60).padStart(2,'0');
 const recent=()=>Object.fromEntries(Object.entries(S.days).sort(([a],[b])=>b.localeCompare(a)).slice(0,35));
 const report=()=>({v:1,student:name,goalMinutes:cfg.minutes,writesPerCharacter:50,day:day(),updatedAt:S.at,
-  days:recent(),characters:structuredClone(S.chars),skills:structuredClone(S.skills),currentUnit:S.unit,focus:S.focus,
+  days:recent(),characters:JSON.parse(JSON.stringify(S.chars)),skills:JSON.parse(JSON.stringify(S.skills)),currentUnit:S.unit,focus:S.focus,
   draftLengths:Object.fromEntries(Object.entries(S.drafts).map(([k,t])=>[k.replaceAll('.','-'),[...t].length])),
   history:S.history.slice(-100),completed:Object.values(S.chars).filter(x=>x.n>=50).length});
 function persist(change=false){
