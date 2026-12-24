@@ -73,11 +73,13 @@ function renderHome(){
  $('courseWeek').textContent=st.weekSessions?st.weekSessions+' sessions this week':'';
  const {spent,cn}=drawDay();
  const saved=HanaStudio.getSession(),unfinished=saved&&saved.index<saved.queue.length;
+ let firstFocus=null;
  let id=unfinished?(saved.current?.spec?.skill||saved.queue[saved.index]):null;
  if(!unfinished){
   let next=K.plan(state,C.skills);const preview=window.HanaNightly?.preview();
   if(preview)next=HanaNightly.prioritize(next,preview,state,C.skills,K,HanaLearning);
-  id=next.queue[0];
+  firstFocus=HanaFocus.pick(HanaFocus.plan(next,state),0,state,HanaMathsClock.report());
+  id=firstFocus?.skill||next.queue[0];
  }
  const skill=C.skills.find(s=>s.id===id),e=skill?HanaLearning.evidence(state,id):null;
  $('practiceEvidence').textContent=e?.recent?`${skill.name}: ${e.success} of your last ${e.recent} answers worked out on your own.`:'';
@@ -98,7 +100,8 @@ function renderHome(){
  }else{
   if(spent)action='Continue Maths';
   if(earned.courseEarned[id])now='Today’s review';
-  if(skill?.manual)detail='Make a drawing and save it for a grown-up.';
+  if(firstFocus){title=firstFocus.label;detail=firstFocus.guided?'Start with one small step. Then finish the question.':'Try a fresh question. Ask for a hint if you need one.';}
+  else if(skill?.manual)detail='Make a drawing and save it for a grown-up.';
   else if(e?.reteach)detail='Try a worked example, then a new question.';
   else if(e?.due||e?.success)detail='Try a question on your own. Hints are here if you need one.';
  }

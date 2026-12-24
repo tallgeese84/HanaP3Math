@@ -1,3 +1,10 @@
+# h35 — Focused practice and reliable daily reviews
+
+- Use recent P3 work to select brief regrouping, multiplication/division and story activities within the normal ten questions. Keep protected reviews and return to the normal course as independent work improves.
+- Ask for the intermediate quantity during guided work. After a miss, give a calculation, then a worked step to enter. Cap repeated guesses on these course questions and check understanding again with a fresh problem.
+- Rotate subtraction lesson checks. Keep assisted answers out of independent results, including after merging records.
+- Carry the Maths clock and Chinese summary through the existing private review relay. Accept Singapore timestamps for Hana and use the Singapore school day there while retaining the Chicago protocol and validation.
+
 # h34 — Hana’s avatar and clearer Chinese prompts
 
 Hana’s avatar now appears on Today and the app icon. Choosing a buddy still works in the collection and games. Chinese recognition, dictation and memory practice use full-size, individually outlined blanks that scale with the Chinese characters. Each writing clue appears just once, with its pronunciation and meaning.

@@ -1,5 +1,9 @@
 # Hana’s Maths Studio — Singapore P3 & P4
 
+**Build h35** keeps separate 20-minute Maths and Chinese goals. When familiar P3 stories repeatedly need help, **Start Maths** uses existing question slots to practise exchanging a ten, multiplication and division, working through a story and then trying a new example without prompts. These are flexible blocks (roughly 5, 5, 7 and 3 minutes); the clock never cuts off an answer. Short sets can move on sooner. Saved work and checkpoint papers resume first. Guided work counts as supported.
+
+The optional private Drive review now carries the daily Maths totals and Chinese report under `learning` as well as in the local download. A Singapore device can use the dated priority on its own morning. The private plan still uses the existing version 1 reader; no connection changes are needed.
+
 **Build h34** uses Hana’s avatar on Today and the app icon, with full-size blanks for missing Chinese characters. The Maths and Chinese classroom follows Euna’s navigation.
 
 [Open the app](https://tallgeese84.github.io/HanaP3Math/)

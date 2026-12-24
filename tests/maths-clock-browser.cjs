@@ -98,6 +98,13 @@ const root=path.resolve(__dirname,'..');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   const snapshot=await page.evaluate(()=>HanaProgress.snapshot().mathsTime);
   assert.deepEqual(snapshot,{goalMinutes:20,day:'2026-12-21',days:{'2026-12-21':{ms:1200000}}});
+  // The deployed mirror forwards learning, but drops unknown top-level keys.
+  const review=await page.evaluate(()=>HanaProgress.snapshot());
+  const relay=require('node:vm').runInNewContext(fs.readFileSync(path.join(root,'tools/family-drive-mirror.gs'),'utf8')+'\nhanaReview_');
+  const saved=relay(JSON.parse(JSON.stringify(review))).learning;
+  assert.deepEqual(saved.mathsTime,snapshot);
+  assert.equal(saved.chinese.goalMinutes,20);
+  assert.deepEqual(saved.chinese,review.chinese);
   // Start the saved question before local midnight. Neither a navigation nor a reload is needed.
   await page.clock.pauseAt(new Date('2026-12-21T23:59:58+08:00'));
   await click('resumeSession');await advance(5000);
