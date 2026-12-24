@@ -134,13 +134,13 @@ function init() {
   const pause = $('mathsBreak');
   $('mathsPause').onclick = () => {
     refresh();
-    if (done()) { $('backBtn').click(); return; }
+    if (done()) { $('dockHome').click(); return; }
     stopAllAudio();
     pause.showModal();
     refresh();
   };
   $('mathsResume').onclick = () => pause.close();
-  $('mathsHome').onclick = () => { pause.close(); $('backBtn').click(); };
+  $('mathsHome').onclick = () => { pause.close(); $('dockHome').click(); };
   const observer = new MutationObserver(refresh);
   observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
   observer.observe($('parentPanel'),{attributes:true,attributeFilter:['style']});
@@ -151,6 +151,7 @@ function init() {
     if (e.key !== KEY || !e.newValue) return;
     days=merge(days,read());
     refresh();
+    window.HanaPlan?.renderHome();
   });
   document.addEventListener('huawen:return',refresh);
   refresh();

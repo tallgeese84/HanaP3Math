@@ -6,9 +6,9 @@ let packs=[],db=null,opened=null,page=0,keys=false;
 const dialog=document.createElement('dialog');dialog.id='examLibrary';dialog.className='studio-dialog';
 dialog.innerHTML='<div class="dialog-head"><h2>My exam papers</h2><button class="btn" id="closeExamLibrary">Close</button></div><p>Import your Hana question packs once on each device. Verified questions join adaptive practice; the original pages are here for work on paper.</p><label class="btn">Import question packs <input id="examFiles" type="file" accept=".json,application/json" multiple disabled></label><p id="examStatus" role="status">Opening private storage…</p><div id="examList"></div><div id="examReader" hidden></div>';
 document.body.append(dialog);
-const btn=document.createElement('button');btn.id='openExamLibrary';btn.className='btn';btn.textContent='My exam papers';$('openProgress').after(btn);
-btn.onclick=()=>{$('moreDialog').close();render();dialog.showModal();};$('closeExamLibrary').onclick=()=>{dialog.close();opened=null;$('examReader').innerHTML='';};
-const practice=document.createElement('button');practice.className='btn';practice.id='startExamPractice';practice.textContent='Exam practice';practice.hidden=true;$('startDaily').after(practice);
+const btn=$('openExamLibrary');
+btn.onclick=()=>{render();dialog.showModal();};$('closeExamLibrary').onclick=()=>{dialog.close();opened=null;$('examReader').innerHTML='';};
+const practice=document.createElement('button');practice.className='btn';practice.id='startExamPractice';practice.textContent='Exam practice';practice.hidden=true;btn.before(practice);
 practice.onclick=()=>{if(!B.queue(packs,HanaStudio.getLearning(),HanaStudio.getYear()).length){render();$('examStatus').textContent='Import a Primary '+HanaStudio.getYear()+' pack to practise this year.';dialog.showModal();return;}HanaStudio.start('exam');};
 function transaction(mode,fn){return new Promise((resolve,reject)=>{const tx=db.transaction('packs',mode);fn(tx.objectStore('packs'));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Storage cancelled.'));});}
 function render(){

@@ -60,7 +60,7 @@ async function until(fn,ms=8000,label='condition'){const t=Date.now();while(Date
  assert.equal(answered,10,'ten questions in a course session');
  assert.equal($('summaryChinese').hidden,true,'one quick set does not finish Maths for the day');
  assert.match($('summaryAgain').textContent,/Keep going/);
- assert.match($('startCourse').textContent,/session/i);
+ assert.match($('startCourse').textContent,/Maths/);
  assert.ok(lessons>=1,'the first new skill opens with its lesson');
  const ev=w.HanaStudio.getLearning().events;assert.equal(ev.length,10);assert.ok(ev.every(e=>e.course===true));
  console.log('course session ok · lessons',lessons,'· kinds',[...kinds].join(','));

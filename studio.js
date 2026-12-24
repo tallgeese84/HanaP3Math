@@ -37,9 +37,10 @@ function renderHome(){
  document.querySelectorAll('[data-year]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.year===year)));
  const pool=C.skills.filter(s=>s.year===year&&!s.manual),done=pool.filter(s=>L.evidence(learning,s.id).total>0).length,secure=pool.filter(s=>L.evidence(learning,s.id).secure).length;
  $('homeProgress').textContent=`Primary ${year} · ${done} of ${pool.length} skills explored${secure?' · '+secure+' secure':''}`;
- $('resumeSession').hidden=!session||session.index>=session.queue.length;
- const rec=L.recommend(learning,C.skills,year);$('nextPlan').textContent=rec?`Next: ${rec.name}. ${rec.child||rec.reason}`:'';
- if(session)$('resumeSession').textContent=`Continue P${session.year} · ${session.index+1}/${session.queue.length}`;
+ $('resumeSession').disabled=!ready;
+ $('savedPractice').hidden=!session||session.index>=session.queue.length;
+ const rec=L.recommend(learning,C.skills,year);$('nextPlan').textContent=rec?`Free practice: ${rec.name}. ${rec.child||rec.reason}`:'';
+ if(session)$('savedPractice').textContent=`Continue P${session.year} · ${session.index+1}/${session.queue.length}`;
  $('startDaily').disabled=!ready;$('startCheckin').disabled=!ready;
  window.HanaPlan?.renderHome();
 }
@@ -50,7 +51,7 @@ function home(){pause();stopZap();stopRace();mode='home';renderBuddyHome();show(
 function start(kind='daily',focus=null){
  if(!ready)return;
  if(kind==='course'&&window.HanaPlan?.hasPendingPaper?.()){HanaPlan.resumePaper();return;}
- if(kind==='course'&&session&&session.index<session.queue.length){$('resumeSession').click();return;}
+ if(kind==='course'&&session&&session.index<session.queue.length){resumeSaved();return;}
  pause();stopZap();stopRace();
  let queue,nightlyMeta={},sessionYear=year;
  if(kind==='course'){let p=HanaCourse.plan(learning,C.skills);const plan=window.HanaNightly?.adopt();if(plan){p=HanaNightly.prioritize(p,plan,learning,C.skills,HanaCourse,L);nightlyMeta={nightlyPlan:p.nightlyPlan,nightlySlots:p.nightlySlots};}queue=p.queue;sessionYear=C.skills.find(s=>s.id===p.focus)?.year||C.skills.find(s=>s.id===queue[0])?.year||year;}
@@ -88,13 +89,16 @@ function renderCurrent(){
  $('skillBadge').textContent=`Primary ${s.year} · ${session.kind==='checkin'?'Starting point':s.topic}`;
  $('practicePhase').textContent=c.phase==='recall'?'Remember it · try before a reminder':c.phase==='transfer'?'Use the idea in a changed problem':'';
  if(s.sourcePaper)$('practicePhase').textContent+=` · ${s.sourcePaper} · Q${s.sourceQuestion}, page ${s.sourcePage}`;
- $('confidenceRow').hidden=c.done||!!s.manual;document.querySelectorAll('[data-confidence]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.confidence===c.confidence));b.disabled=!!c.attempts?.length;});
+ const reflection=$('reflect');
+ if(reflection.dataset.question!==c.id){reflection.open=false;reflection.dataset.question=c.id;}
+ reflection.hidden=c.done||!!s.manual||!!c.attempts?.length;
+ $('confidenceRow').hidden=reflection.hidden;document.querySelectorAll('[data-confidence]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.confidence===c.confidence));b.disabled=!!c.attempts?.length;});
  $('obstacleRow').hidden=!c.tries||c.done;document.querySelectorAll('[data-obstacle]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.obstacle===c.obstacle)));
  $('questionCount').textContent=`Question ${session.index+1} of ${session.queue.length}`;
  $('sessionProgress').max=session.queue.length;$('sessionProgress').value=session.index;
  $('topicHeading').textContent=s.title;
  $('replayLesson').hidden=c.done;
- $('replayLesson').textContent=session.kind==='checkin'?'Learn this skill':'Review the lesson';
+ $('replayLesson').textContent=session.kind==='checkin'?'Learn this skill':'Lesson';
  $('qtext').textContent=s.qtext;
  $('qvis').innerHTML=s.vis||'';$('eqline').innerHTML=s.eq||'';
  $('quizSpeech').textContent=c.done?(c.feedback||s.fact):(c.lastFeedback||'');
@@ -351,6 +355,7 @@ function renderReport(){
 }
 function openDialog(id,trigger){
  $(id).showModal();$(trigger).setAttribute('aria-expanded','true');
+ $(id).addEventListener('close',()=>$(trigger).setAttribute('aria-expanded','false'),{once:true});
  if(id==='thinkDialog'){renderThinking();requestAnimationFrame(drawScratch);}
  if(id==='mapDialog')renderMap();
 }
@@ -385,19 +390,25 @@ for(const b of document.querySelectorAll('[data-confidence]'))b.onclick=()=>{con
 for(const b of document.querySelectorAll('[data-obstacle]'))b.onclick=()=>{const c=current();if(!c||c.done)return;c.obstacle=b.dataset.obstacle;document.querySelectorAll('[data-obstacle]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));persist();};
 $('typedAnswer').oninput=()=>{q.entry=$('typedAnswer').value;saveDraft();};
 $('startDaily').onclick=()=>start('daily');$('startCheckin').onclick=()=>start('checkin');
-$('resumeSession').onclick=()=>{if(!session)return;year=session.year;renderHome();renderCurrent();};
+function resumeSaved(){
+ if(!session||session.index>=session.queue.length)return;
+ year=session.year;renderHome();renderCurrent();
+}
+$('resumeSession').onclick=()=>start('course');
+$('savedPractice').onclick=resumeSaved;
 $('nextQuestion').onclick=next;$('hintButton').onclick=hint;$('revealButton').onclick=()=>settle(false,true);
 $('manualDone').onclick=()=>settle(false,false,true);
 $('listenQuestion').onclick=()=>{if(soundOn&&ttsAllowed()){stopAllAudio();say(q.phrase);}};
 $('useKeyboard').onclick=()=>setInput('keyboard');$('useKeypad').onclick=()=>setInput('pad');$('useWriting').onclick=()=>setInput('write');
 $('dockHome').onclick=home;$('summaryHome').onclick=home;$('summaryAgain').onclick=()=>start(['course','exam'].includes(session?.kind)?session.kind:'daily');
-$('dockMap').onclick=()=>openDialog('mapDialog','dockMap');$('dockThink').onclick=()=>openDialog('thinkDialog','dockThink');$('dockMore').onclick=()=>openDialog('moreDialog','dockMore');
-for(const [id,trigger] of [['thinkDialog','dockThink'],['mapDialog','dockMap'],['moreDialog','dockMore']]){
+$('dockMap').onclick=$('progressMap').onclick=e=>openDialog('mapDialog',e.currentTarget.id);
+$('quickMap').onclick=()=>{$('moreDialog').close();openDialog('mapDialog','quickMap');};
+$('dockThink').onclick=()=>openDialog('thinkDialog','dockThink');$('dockMore').onclick=()=>openDialog('moreDialog','dockMore');
+for(const id of ['thinkDialog','mapDialog','moreDialog']){
  $(id).querySelector('[data-close]').onclick=()=>$(id).close();
- $(id).addEventListener('close',()=>$(trigger).setAttribute('aria-expanded','false'));
 }
 $('openFamilySettings').onclick=()=>{$('moreDialog').close();$('cloudBtn').click();};
-$('openCollection').onclick=()=>{$('moreDialog').close();pause();$('teamBtn').click();};
+$('openCollection').onclick=()=>$('teamBtn').click();
 $('teamBtn').addEventListener('click',()=>pause());
 // Existing game listeners run after this capture handler; prevent an active quiz from leaking into them.
 for(const b of document.querySelectorAll('.mode'))b.addEventListener('click',()=>pause(),true);

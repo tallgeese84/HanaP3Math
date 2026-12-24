@@ -85,7 +85,7 @@ const root=path.join(__dirname,'..');
    await number();
    const learning=await page.evaluate(()=>HanaStudio.getLearning().events.map(e=>e.id));assert.equal(learning.length,4);
    // Same lock must also clear when changing topic through the map.
-   await tap('#dockMap');await page.locator('[data-skill="p3-lines"]').tap();await lesson();await available('completed number → map → new topic');
+   await tap('#dockMore');await tap('#quickMap');await page.locator('[data-skill="p3-lines"]').tap();await lesson();await available('completed number → map → new topic');
    await choice();assert.equal(await page.evaluate(()=>HanaStudio.getSession().current.done),true);
    assert.equal(await page.evaluate(()=>HanaStudio.getLearning().events.length),5);
    assert.ok((await page.evaluate(()=>HanaStudio.getLearning().events.map(e=>e.id))).slice(0,4).every((id,i)=>id===learning[i]));

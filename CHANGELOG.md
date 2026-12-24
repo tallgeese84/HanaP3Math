@@ -1,3 +1,11 @@
+# h33 — one next step for Hana
+
+Today opens with a single activity and a Maths and Chinese time card for each 20-minute goal. The main action returns to a saved checkpoint, lesson or question before starting new Maths. After Maths it offers Chinese, then a visit to Buddies. Both cards still work for extra practice.
+
+Library collects the year selector, map, other practice, Chinese characters and stories, papers and games. Progress shows daily time, Maths milestones, Chinese writing and rewards. Detailed reports and family settings are behind the PIN under Hana’s picture. Study screens keep Today, sound and More in the header. The Think pad and optional confidence controls are on the question.
+
+The new artwork and fonts are cached for offline use. The release keeps the existing learning records, family clips, adaptive course, independent timers, sync and backups.
+
 # h32 — Chinese reading and tone practice
 
 Guided Chinese lessons now offer tone-marked Pinyin above the characters, a show or hide button and four spoken examples. New learners start with P1. There are 23 new P1 and P2 reading passages with questions and sentence-building practice. Existing choices and progress stay in place.

@@ -94,9 +94,10 @@ function accept(remote){
    for(const [key,values] of Object.entries(m[k]))Object.assign(S[k][key]??={},values);
  }
  persist();repaint();
+ document.dispatchEvent(new Event('huawen:sync'));
 }
 function completed(){return today().ms>=target;}
-window.FamilyChinese={open:()=>open(),report,cloud,merge,accept,repaint,completed,get active(){return !!dialog?.open;},remaining:()=>Math.max(0,target-today().ms),target};
+window.FamilyChinese={open,summary:()=>({...today(),goalMinutes:cfg.minutes}),report,cloud,merge,accept,repaint,completed,get active(){return !!dialog?.open;},remaining:()=>Math.max(0,target-today().ms),target};
 let dialog,root,view='',books,units,lex,ink,stories,W,modelWriter,token=0,later=0,activeAt=0,last=0,wasDay='',pause=false,extra=false,oldFocus;
 const labels={early:'First words',base:'P1–2 review',bridge:'More practice',p3:'Primary 3',p5:'Primary 5',p6:'Primary 6'};
 function load(file){
@@ -153,14 +154,18 @@ function close(){
  tick();persist();flush();cancel();dialog.close();document.body.style.overflow=oldFocus;pause=false;repaint();
  document.dispatchEvent(new Event('huawen:return'));
 }
-async function open(){
+async function open(section='today'){
  if(dialog?.open)return;
  if(!dialog)mount();
  oldFocus=document.body.style.overflow;document.body.style.overflow='hidden';
  dialog.showModal();pause=false;wasDay=day();last=activeAt=performance.now();extra=completed();
  root.querySelector('main').innerHTML='<section class="card">Opening Chinese…</section>';
  try{if(!loaded){loading??=start();await loading;}if(!dialog.open)return;
-   tick();resume();
+   tick();
+   if(section==='shelf')shelf();
+   else if(section==='read')library();
+   else if(section==='log')log();
+   else resume();
  }catch(e){console.error(e);loading=null;root.querySelector('main').innerHTML='<section class="card">The Chinese lessons could not open. Reconnect and try again. Your saved work is still here.</section>';}
 }
 function cancel(){
@@ -524,6 +529,7 @@ document.addEventListener('click',event=>{if(event.target.closest?.('[data-hw-op
 window.addEventListener('storage',event=>{if(event.key===KEY&&event.newValue){
  const incoming=read(KEY,null);if(!incoming)return;
  if(dialog?.open){tick();pause=true;cancel();S=incoming;pauseView();}else S=incoming;repaint();
+ document.dispatchEvent(new Event('huawen:sync'));
 }});
 document.addEventListener('visibilitychange',()=>{if(!dialog?.open)return;if(document.hidden){tick();persist();flush();}last=activeAt=performance.now();});
 window.addEventListener('pagehide',()=>{if(dialog?.open){tick();persist();flush();}});

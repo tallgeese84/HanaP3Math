@@ -1,4 +1,4 @@
-/* Course card on the home screen, checkpoint papers and the parent's June plan.
+/* Daily route, checkpoint papers and the parent’s June plan.
  * Child-facing views stay positive: pace warnings appear only in the parent view. */
 (function(){
 'use strict';
@@ -9,48 +9,102 @@ const fmtDate=t=>new Date(t).toLocaleDateString('en-SG',{day:'numeric',month:'sh
 const shortDate=t=>new Date(t).toLocaleDateString('en-SG',{day:'numeric',month:'short'});
 let paper=null,stroke=null;
 
-/* ---------- home ---------- */
-const card=document.createElement('section');card.className='course-card';card.id='courseCard';card.setAttribute('aria-labelledby','courseTitle');
-card.innerHTML=`<div id="mathsToday" class="maths-readout" data-maths-time><span class="maths-dial" aria-hidden="true"></span><strong>Maths today<small>20-minute goal</small></strong><b data-maths-left></b></div><div class="course-top"><span class="eyebrow">Maths · Road to Singapore P4</span><span class="course-week" id="courseWeek"></span></div><h3 id="courseTitle">Your learning path</h3><div class="course-bar" aria-hidden="true"><span id="courseFill"></span></div><p class="course-meta" id="courseMeta"></p><div class="course-focus" id="courseFocus" aria-live="polite"></div><div class="home-actions"><button class="btn primary" id="startCourse">Today’s session →</button><button class="btn" id="resumePaper" hidden>Continue checkpoint</button><button class="btn" id="startPaper" hidden></button></div>`;
-const actions=document.querySelector('#scr-home .home-actions');actions.before(card);
-document.querySelector('#scr-home .grade-toggle').insertAdjacentHTML('beforebegin','<button type="button" class="hwLaunch hana" id="hwLaunch" data-hw-open="today"><span class="hwMark" lang="zh-Hans">文</span><span class="hwInfo"><b>Chinese · P3</b><small></small><span class="hwTrack"><i></i></span></span><span aria-hidden="true">›</span></button>');
-window.FamilyChinese?.repaint();
-document.addEventListener('huawen:return',()=>{renderHome();window.FamilyChinese?.repaint();});
-$('startDaily').classList.remove('primary');$('startDaily').textContent='Free practice';
-const note=actions.nextElementSibling;if(note&&note.classList.contains('muted'))note.textContent='Take a break whenever you like. Your Maths time carries over between sets today.';
-function chineseNext(){
- return !!(HanaMathsClock.done() && window.FamilyChinese && !FamilyChinese.completed() && !pendingPaper);
+/* ---------- Today, Library and Progress ---------- */
+function showPage(page) {
+ for(const section of document.querySelectorAll('#scr-home [data-page]')) section.hidden=section.dataset.page!==page;
+ for(const button of document.querySelectorAll('[data-nav]')){
+  if(button.dataset.nav===page)button.setAttribute('aria-current','page');
+  else button.removeAttribute('aria-current');
+ }
+ if(page==='progress'||page==='library'||page==='today') renderHome();
 }
-$('startCourse').onclick=()=>chineseNext()?FamilyChinese.open():HanaStudio.start('course');
+for(const id of ['tabLibrary','tabProgress'])$(id).onclick=()=>{
+ const page=$(id).dataset.nav;
+ show('home',page);
+ $(page==='library'?'libraryTitle':'myProgressTitle').focus({preventScroll:true});
+};
+$('brandHome').onclick=()=>$('dockHome').click();
+$('buddyBox').onclick=()=>$('teamBtn').click();
+$('hwLaunch').onclick=()=>FamilyChinese.open();
+$('chooseCharacters').onclick=()=>FamilyChinese.open('shelf');
+$('chooseStories').onclick=()=>FamilyChinese.open('read');
+$('chineseLog').onclick=()=>FamilyChinese.open('log');
+document.addEventListener('huawen:return',renderHome);
+document.addEventListener('huawen:sync',renderHome);
+function route(){
+ if(!HanaMathsClock.done())return 'maths';
+ return window.FamilyChinese&&!FamilyChinese.completed()?'chinese':'team';
+}
+$('startCourse').onclick=()=>{
+ const target=route();
+ if(target==='team')$('teamBtn').click();
+ else if(target==='chinese')FamilyChinese.open();
+ else HanaStudio.start('course');
+};
 $('startPaper').onclick=()=>{const st=K.status(learning(),C.skills);if(st.nextCheckpoint)openPaper(P.build(st.nextCheckpoint.id,C.skills));};
 $('resumePaper').onclick=()=>resumePaper();
 
+const clockText=ms=>Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0');
+function drawDay(){
+ const now=new Date(),when=$('todayDate');
+ when.dateTime=HanaReview.day(now.getTime());
+ when.textContent=now.toLocaleDateString('en-SG',{weekday:'long',day:'numeric',month:'short'});
+ const math=HanaMathsClock.report(),spent=math.days[math.day]?.ms||0;
+ const hw=window.FamilyChinese?.summary(),cn=hw?.ms||0;
+ const mDone=HanaMathsClock.done(),cDone=!!window.FamilyChinese?.completed();
+ const count=Number(mDone)+Number(cDone);
+ $('planCount').textContent=count+' of 2 done';$('planBar').value=count;
+ $('resumeSession').dataset.done=String(mDone);
+ $('hwLaunch').dataset.done=String(cDone);
+ $('hwLaunch').disabled=!hw;
+ $('chineseLeft').textContent=cDone?hw.goalMinutes+' min done':clockText(Math.ceil((window.FamilyChinese?.remaining()||0)/1000)*1000)+' left';
+ $('hwLaunch').querySelector('i').style.width=Math.min(100,100*cn/(window.FamilyChinese?.target||1))+'%';
+ $('mathsSpent').textContent=clockText(spent);
+ $('chineseSpent').textContent=clockText(cn);
+ $('writingToday').textContent=hw?.writes?hw.writes+' written today · '+(hw.independent||0)+' from memory.':'Choose a character to practise today.';
+ return {spent,cn};
+}
 function renderHome(){
  if(!window.HanaStudio)return;
  const state=learning(),st=K.status(state,C.skills),earned=K.earnedStatus(state,C.skills),u=earned.current,idx=u?K.UNITS.findIndex(x=>x.id===u.id)+1:K.UNITS.length;
  $('courseTitle').textContent=u?`Unit ${idx} of ${K.UNITS.length}${idx>1?' reached':''} · ${u.title}`:'Every unit earned. Keep reviewing!';
  $('courseFill').style.width=Math.round(earned.progressPct*100)+'%';
  $('courseMeta').textContent=`${Math.round(earned.progressPct*100)}% progress earned · ${earned.earnedSkills} skills earned`;
+ $('courseWeek').textContent=st.weekSessions?st.weekSessions+' sessions this week':'';
+ const {spent,cn}=drawDay();
  const saved=HanaStudio.getSession(),unfinished=saved&&saved.index<saved.queue.length;
  let id=unfinished?(saved.current?.spec?.skill||saved.queue[saved.index]):null;
- if(!unfinished){let next=K.plan(state,C.skills);const preview=window.HanaNightly?.preview();if(preview)next=HanaNightly.prioritize(next,preview,state,C.skills,K,HanaLearning);id=next.queue[0];}
- const skill=C.skills.find(s=>s.id===id),e=skill?HanaLearning.evidence(state,id):null;
- if(pendingPaper){
-  $('courseFocus').innerHTML=`<strong>Continue your checkpoint</strong><span>${esc(pendingPaper.title)}</span>`;
-  $('startCourse').textContent='Continue checkpoint →';
- }else{
-  const review=!!earned.courseEarned[id],label=unfinished?'Continue':review?'Today’s review':'Today’s learning';
-  const evidence=e?.recent?`${e.success} of your last ${e.recent} answers worked out on your own.`:'Start with a short lesson, then have a go.';
-  const next=skill?.manual?'Draw your model and save it for a grown-up.':e?.reteach?'Let’s revisit the idea together, then try a fresh problem.':e?.due?'Show what you remember, then use a reminder if it helps.':e?.success?'Try the idea in a fresh problem. Hints are here whenever you need them.':'Take one small step at a time. Hints are here to help.';
-  $('courseFocus').innerHTML=skill?`<strong>${label} · ${esc(skill.name)}</strong><span>${esc(skill.manual?'Draw it, then ask a grown-up to check.':evidence)}</span><small>${esc(next)}</small>`:'';
-  $('startCourse').textContent=unfinished?'Continue session →':'Today’s session →';
+ if(!unfinished){
+  let next=K.plan(state,C.skills);const preview=window.HanaNightly?.preview();
+  if(preview)next=HanaNightly.prioritize(next,preview,state,C.skills,K,HanaLearning);
+  id=next.queue[0];
  }
- $('courseWeek').textContent=st.weekSessions?'This week '+'★'.repeat(Math.min(st.weekSessions,10)):'';
+ const skill=C.skills.find(s=>s.id===id),e=skill?HanaLearning.evidence(state,id):null;
+ $('practiceEvidence').textContent=e?.recent?`${skill.name}: ${e.success} of your last ${e.recent} answers worked out on your own.`:'';
  const cp=st.nextCheckpoint;$('startPaper').hidden=!cp||!!pendingPaper;
- if(cp)$('startPaper').textContent=`${cp.title.split(' · ')[0]} →`;
- $('resumePaper').hidden=true; // the primary button resumes the same checkpoint
- if(HanaMathsClock.done()&&!unfinished&&!pendingPaper)$('startCourse').textContent='Extra Maths →';
- if(chineseNext()){$('courseFocus').innerHTML='<strong>Maths finished · Chinese next</strong><span>Continue your handwriting and reading practice.</span>';$('startCourse').textContent='Continue to Chinese →';}
+ if(cp)$('startPaper').textContent=cp.title.split(' · ')[0];
+ $('resumePaper').hidden=!pendingPaper;
+ const target=route();
+ let now='Up next',subject='Maths',title=skill?.name||'Maths practice',detail='Learn the idea, then try it yourself.',action='Start Maths';
+ if(target==='team'){
+  now='All done';subject='';title='Nice work, Hana!';detail='You’ve finished Maths and Chinese for today.';action='Visit buddies';
+ }else if(target==='chinese'){
+  subject='Chinese';title='Chinese practice';detail='Practise writing, reading and listening.';action=cn?'Continue Chinese':'Start Chinese';
+ }else if(pendingPaper){
+  now='Saved paper';title='Continue your checkpoint';detail=pendingPaper.title;action='Continue checkpoint';
+ }else if(unfinished){
+  now='Continue';action='Continue Maths';
+  detail=saved.phase==='lesson'?'Lesson · Step '+(saved.lesson.slide+1)+' of 3':'Question '+(saved.index+1)+' of '+saved.queue.length+' · Pick up where you left off.';
+ }else{
+  if(spent)action='Continue Maths';
+  if(earned.courseEarned[id])now='Today’s review';
+  if(skill?.manual)detail='Make a drawing and save it for a grown-up.';
+  else if(e?.reteach)detail='Try a worked example, then a new question.';
+  else if(e?.due||e?.success)detail='Try a question on your own. Hints are here if you need one.';
+ }
+ for(const [field,value] of Object.entries({nowLabel:now,taskSubject:subject,todayTask:title,taskDetail:detail,startCourse:action})){
+  if($(field).textContent!==value)$(field).textContent=value;
+ }
  $('startCourse').disabled=!HanaStudio.ready();
 }
 
@@ -126,10 +180,10 @@ async function finishPaper(){
 function renderResults(){
  const r=paper.result,pct=Math.round(r.pct*100);
  $('paperTitle').textContent='Checkpoint complete. Well done for finishing!';$('paperCount').textContent=r.title;$('paperProgress').value=$('paperProgress').max;
- $('paperBody').innerHTML=`<article class="card paper-score"><div class="score-big">${r.score}<small> / ${r.max}</small></div><p>${esc(r.band)} · ${pct}% of answer-check points</p><p class="map-note">Working is saved for a grown-up. Method marks are not graded automatically; this is not a school exam grade.</p>${r.sections.map(s=>`<div class="section-bar"><span>Section ${s.id}</span><div><i style="width:${s.max?Math.round(100*s.earned/s.max):0}%"></i></div><b>${s.earned}/${s.max}</b></div>`).join('')}</article><details class="card"><summary>See each question</summary>${r.items.map((i,k)=>`<div class="paper-review ${i.earned===i.marks?'ok':''}"><strong>${k+1}. ${esc(i.qtext)}</strong><span>Your answer: ${esc(i.response||'(none)')} · Answer: ${esc(String(i.answer))} · ${i.earned}/${i.marks}</span>${i.earned<i.marks?`<small>${esc(i.solution||'')}</small>`:''}</div>`).join('')}</details><p class="muted">Your next sessions will practise the questions that were tricky. A grown-up can see the full report in More → Hana’s progress.</p><div class="session-actions"><button class="btn primary" id="paperDone">Back to my studio</button></div>`;
+ $('paperBody').innerHTML=`<article class="card paper-score"><div class="score-big">${r.score}<small> / ${r.max}</small></div><p>${esc(r.band)} · ${pct}% of answer-check points</p><p class="map-note">Working is saved for a grown-up. Method marks are not graded automatically; this is not a school exam grade.</p>${r.sections.map(s=>`<div class="section-bar"><span>Section ${s.id}</span><div><i style="width:${s.max?Math.round(100*s.earned/s.max):0}%"></i></div><b>${s.earned}/${s.max}</b></div>`).join('')}</article><details class="card"><summary>See each question</summary>${r.items.map((i,k)=>`<div class="paper-review ${i.earned===i.marks?'ok':''}"><strong>${k+1}. ${esc(i.qtext)}</strong><span>Your answer: ${esc(i.response||'(none)')} · Answer: ${esc(String(i.answer))} · ${i.earned}/${i.marks}</span>${i.earned<i.marks?`<small>${esc(i.solution||'')}</small>`:''}</div>`).join('')}</details><p class="muted">Your next sessions will practise the questions that were tricky. A grown-up can see the full report in More → Hana’s progress.</p><div class="session-actions"><button class="btn primary" id="paperDone">Back to Today</button></div>`;
  $('paperDone').onclick=()=>{paper=null;mode='home';show('home');renderHome();};
 }
-for(const id of ['dockHome','backBtn'])$(id).addEventListener('click',()=>{if(paper&&!paper.complete)leavePaper();},true);
+$('dockHome').addEventListener('click',()=>{if(paper&&!paper.complete)leavePaper();},true);
 window.addEventListener('pagehide',savePaper);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)savePaper();});
 
@@ -155,6 +209,6 @@ function renderPanel(){
   await HanaStudio.mergeLearning({course:{start,target,perWeek:Math.max(2,Math.min(14,perWeek||5)),keepMoving:$('planKeepMoving').checked,updatedAt:Date.now()}});if(typeof schedulePush==='function')schedulePush();$('planSaved').textContent='Saved.';renderPanel();renderHome();};
 }
 window.addEventListener('hana:learning-changed',()=>renderHome());
-window.HanaPlan={hasPendingPaper:()=>!!pendingPaper,resumePaper,renderHome,renderPanel,openPaper,status:()=>K.status(learning(),C.skills)};
+window.HanaPlan={showPage,hasPendingPaper:()=>!!pendingPaper,resumePaper,renderHome,renderPanel,openPaper,status:()=>K.status(learning(),C.skills)};
 Promise.resolve(window.hanaBoot).then(loadPending).catch(loadPending);
 })();

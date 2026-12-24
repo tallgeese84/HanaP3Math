@@ -24,8 +24,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),root=path.
   await page.goto(`http://127.0.0.1:${server.address().port}/`);await page.waitForFunction(()=>HanaStudio?.ready()&&HanaPlan);
   assert.match(await page.locator('#courseTitle').textContent(),/Unit 2 of 16 reached/);
   assert.match(await page.locator('#courseMeta').textContent(),/5% progress earned/);
-  assert.match(await page.locator('#courseFocus').textContent(),/Today’s review.*Numbers to 10/);
-  assert.match(await page.locator('#courseFocus').textContent(),/2 of your last 8/);
+  assert.match(await page.locator('#courseFocus').textContent(),/Today’s review.*Numbers to 10/s);
+  assert.match(await page.locator('#practiceEvidence').textContent(),/2 of your last 8/);
   assert.equal(await page.locator('#hanaNightlyFocus').isVisible(),false,'redundant fallback copy is hidden');
   const original=await page.evaluate(()=>({earned:HanaCourse.earnedStatus(HanaStudio.getLearning(),HanaCurriculum.skills).progressPct,queue:HanaCourse.plan(HanaStudio.getLearning(),HanaCurriculum.skills).queue}));
   assert.equal(original.queue.length,10);assert.equal(original.queue[0],'p3-place');
@@ -43,22 +43,22 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),root=path.
   // An unfinished saved lesson labels the task actually resumed, not the base course focus.
   await page.evaluate(()=>HanaStudio.start('focus','p3-wppartwhole'));
   const currentId=await page.evaluate(()=>HanaStudio.getSession().current.id);
-  await page.locator('#dockHome').click();assert.match(await page.locator('#courseFocus').textContent(),/Continue.*Part-whole/);
-  assert.equal(await page.locator('#startCourse').textContent(),'Continue session →');
+  await page.locator('#dockHome').click();assert.match(await page.locator('#courseFocus').textContent(),/Continue.*Part-whole/s);
+  assert.equal(await page.locator('#startCourse').textContent(),'Continue Maths');
   await page.reload();await page.waitForFunction(()=>HanaStudio?.ready()&&HanaPlan);
   assert.match(await page.locator('#courseTitle').textContent(),/Unit 2 of 16 reached/);
-  assert.match(await page.locator('#courseFocus').textContent(),/Continue.*Part-whole/);
+  assert.match(await page.locator('#courseFocus').textContent(),/Continue.*Part-whole/s);
   await page.locator('#startCourse').click();assert.equal(await page.locator('#scr-lesson').isVisible(),true);
   assert.equal(await page.evaluate(()=>HanaStudio.getSession().current.id),currentId);
   await page.locator('#dockHome').click();
   // Older cloud snapshots cannot erase milestones, and the private report separates metrics.
   await page.evaluate(async()=>HanaStudio.mergeLearning({events:[]}));
   const report=await page.evaluate(()=>HanaReview.build(HanaStudio.getLearning(),HanaCurriculum.skills,{timeZone:'America/Chicago'}));
-  assert.equal(report.appVersion,'h31');assert.equal(report.learning.course.earnedCurrent,'u2');assert.equal(report.learning.course.current,'u1');
+  assert.equal(report.appVersion,'h33');assert.equal(report.learning.course.earnedCurrent,'u2');assert.equal(report.learning.course.current,'u1');
   assert.equal(report.learning.course.earnedProgressPct,original.earned);assert.ok(report.learning.courseEarned['p3-place']);
   // Checkpoint continuation takes precedence over the unfinished practice session.
   await page.evaluate(()=>HanaPlan.openPaper(HanaPapers.build('cp1',HanaCurriculum.skills)));await page.locator('#paperLater').click();
-  assert.equal(await page.locator('#startCourse').textContent(),'Continue checkpoint →');
+  assert.equal(await page.locator('#startCourse').textContent(),'Continue checkpoint');
   assert.match(await page.locator('#courseFocus').textContent(),/Continue your checkpoint/);
   await page.locator('#startCourse').click();assert.equal(await page.locator('#scr-paper').isVisible(),true);await page.locator('#paperLater').click();
   // Restore retains only the earned ledger; the rest of the learning history is replaced as before.
