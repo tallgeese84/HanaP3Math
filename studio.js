@@ -2,7 +2,7 @@
  * hq_* storage remain in index.html. Never derive mastery from legacy stars. */
 (function(){
 'use strict';
-const C=HanaCurriculum,L=HanaLearning,T=HanaLessons,K=HanaCoach,S=HanaSlips,$=id=>document.getElementById(id),esc=C.esc;
+const C=HanaCurriculum,F=HanaFocus,L=HanaLearning,T=HanaLessons,K=HanaCoach,S=HanaSlips,$=id=>document.getElementById(id),esc=C.esc;
 let learning=L.clean(null),session=null,year=3,running=false,ready=false,method='keyboard',stage='understand';
 let saveChain=Promise.resolve(),liveStroke=null,savingDraft=false;
 const prompts={understand:'What do you know? What must you find?',connect:'Would a bar model, a drawing or a known fact help?',solve:'Write the steps in your own way.',verify:'Check with another method. Does the answer make sense?'};
@@ -54,7 +54,7 @@ function start(kind='daily',focus=null){
  if(kind==='course'&&session&&session.index<session.queue.length){resumeSaved();return;}
  pause();stopZap();stopRace();
  let queue,nightlyMeta={},sessionYear=year;
- if(kind==='course'){let p=HanaCourse.plan(learning,C.skills);const plan=window.HanaNightly?.adopt();if(plan){p=HanaNightly.prioritize(p,plan,learning,C.skills,HanaCourse,L);nightlyMeta={nightlyPlan:p.nightlyPlan,nightlySlots:p.nightlySlots};}queue=p.queue;sessionYear=C.skills.find(s=>s.id===p.focus)?.year||C.skills.find(s=>s.id===queue[0])?.year||year;}
+ if(kind==='course'){let p=HanaCourse.plan(learning,C.skills);const plan=window.HanaNightly?.adopt();if(plan){p=HanaNightly.prioritize(p,plan,learning,C.skills,HanaCourse,L);nightlyMeta={nightlyPlan:p.nightlyPlan,nightlySlots:p.nightlySlots};}nightlyMeta.focusPlan=F.plan(p,learning);queue=p.queue;sessionYear=C.skills.find(s=>s.id===p.focus)?.year||C.skills.find(s=>s.id===queue[0])?.year||year;}
  else if(kind==='exam')queue=window.HanaExams?.queue(learning,year)||[];
  else queue=L.plan(learning,C.skills,year,kind,focus);
  if(!queue.length)return;
@@ -63,16 +63,28 @@ function start(kind='daily',focus=null){
 }
 function makeQuestion(){
  if(!session||session.index>=session.queue.length){finish();return;}
+ const pick=F.pick(session.focusPlan,session.index,learning,HanaMathsClock.report());
+ if(pick)session.queue[session.index]=pick.skill;
  const id=session.queue[session.index],evidence=L.evidence(learning,id),tier=evidence.tier,now=Date.now();
- const gap=now-L.exposure(learning,id),recall=evidence.total>0&&gap>=86400000;
- const application=!recall&&session.kind!=='checkin'&&evidence.success>=3&&K.hasTransfer(id,tier)&&!session.results.some(e=>e.skill===id&&e.phase==='transfer');
+ const gap=now-L.exposure(learning,id),recall=!pick?.guided&&evidence.total>0&&gap>=86400000;
+ const application=!pick&&!recall&&session.kind!=='checkin'&&evidence.success>=3&&K.hasTransfer(id,tier)&&!session.results.some(e=>e.skill===id&&e.phase==='transfer');
  const recent=new Set(learning.events.filter(e=>e.skill===id).slice(-20).map(e=>e.signature));let spec;
  const lastForm=learning.events.filter(e=>e.skill===id).at(-1)?.form;
- for(let i=0;i<24;i++){spec=application?K.transfer(C,id,tier):C.generate(id,tier);if(!recent.has(spec.signature)&&(i>=12||K.form(spec)!==lastForm))break;}
- if(session.kind==='exam'||(['daily','course'].includes(session.kind)&&session.index%3===2)){const imported=window.HanaExams?.select(learning,id,tier,{used:session.results.map(e=>e.sourceId).filter(Boolean),now});if(imported)spec=imported;}
+ for(let i=0;i<24;i++){spec=pick?F.generate(pick,tier):application?K.transfer(C,id,tier):C.generate(id,tier);if(!recent.has(spec.signature)&&(i>=12||K.form(spec)!==lastForm))break;}
+ if(!pick&&(session.kind==='exam'||(['daily','course'].includes(session.kind)&&session.index%3===2))){const imported=window.HanaExams?.select(learning,id,tier,{used:session.results.map(e=>e.sourceId).filter(Boolean),now});if(imported)spec=imported;}
  session.current={id:uid(),spec,tries:0,hints:0,entry:'',done:false,revealed:false,started:now,elapsed:0,activeMs:0,notes:{},strokes:[],answerStrokes:[],attempts:[],confidence:'unreported',phase:recall?'recall':application&&!spec.sourceId?'transfer':'practice',reviewGapMs:recall?gap:0,repeated:learning.events.some(e=>e.signature===spec.signature&&now-e.at<86400000)};
- if(session.nightlyPlan&&session.nightlySlots?.includes(session.index)){session.current.nightlyPlan={...session.nightlyPlan};window.HanaNightly?.started(session.nightlyPlan);}
+ if(spec.guided)requireSteps(session.current);
+ // Attribute only a skill actually presented, never the slot it replaced.
+ const fp=session.focusPlan;
+ if(session.nightlyPlan&&(fp?fp.count>0&&fp.targets.includes(id):session.nightlySlots?.includes(session.index))){
+  if(fp)fp.count--;
+  session.current.nightlyPlan={...session.nightlyPlan};
+  window.HanaNightly?.started(session.nightlyPlan);
+ }
  stage='understand';session.phase='practice';session.taught||={};session.reteachFor||={};
+ // Guided practice includes teaching at the point of use. Leave the
+ // independent check free of a lesson or model until the learner asks.
+ if(pick){renderCurrent();persist();return;}
  // Recall happens before a reminder. A replay remains available and marks help.
  if(!recall&&session.kind!=='checkin'&&(!session.taught[id]&&(session.index===0||!learning.lessons[id]))){openLesson('intro');return;}
  if(!recall&&session.kind!=='checkin'&&evidence.reteach&&session.reteachFor[id]!==evidence.last.id){session.reteachFor[id]=evidence.last.id;openLesson('reteach');return;}
@@ -87,7 +99,7 @@ function renderCurrent(){
  Object.assign(q,{ans:s.ans,ansText:s.ansText,kind:s.kind,tries:c.tries,entry:c.entry||'',money:!!s.money,dec:!!s.dec,allowDot:!!s.money||!!s.dec,choiceDefs:s.choices||null,phrase:s.phrase,fact:s.fact,help:s.help,asked:Date.now(),revealed:c.revealed});
  padLocked=c.done;
  $('skillBadge').textContent=`Primary ${s.year} · ${session.kind==='checkin'?'Starting point':s.topic}`;
- $('practicePhase').textContent=c.phase==='recall'?'Remember it · try before a reminder':c.phase==='transfer'?'Use the idea in a changed problem':'';
+ $('practicePhase').textContent=s.focusBlock!=null?F.labels[s.focusBlock]:c.phase==='recall'?'Remember it · try before a reminder':c.phase==='transfer'?'Use the idea in a changed problem':'';
  if(s.sourcePaper)$('practicePhase').textContent+=` · ${s.sourcePaper} · Q${s.sourceQuestion}, page ${s.sourcePage}`;
  const reflection=$('reflect');
  if(reflection.dataset.question!==c.id){reflection.open=false;reflection.dataset.question=c.id;}
@@ -118,7 +130,7 @@ function renderCurrent(){
 // The model uses equal-width labelled parts: geometry never reveals the answer.
 function renderWordSupport(){
  $('wordSupport')?.remove();const c=current(),W=window.HanaWordSupport;
- if(!c||!W||c.done)return;
+ if(!c||!W||c.done||c.spec.focusBlock!=null)return;
  if(!c.wordSupport)c.wordSupport=W.choose(learning,c.spec,{kind:session.kind,phase:c.phase});
  const ws=c.wordSupport;if(!ws?.used)return;
  const box=document.createElement('section');box.id='wordSupport';box.className='helpbox';box.setAttribute('aria-label','Work out the story');
@@ -248,8 +260,14 @@ function clearEntry(){
  const old=savingDraft;savingDraft=true;
  try{c.entry='';c.answerStrokes=[];if(method==='write'&&NET)wpClear(true);else{q.entry='';renderEntry();}$('typedAnswer').value='';}finally{savingDraft=old;}
 }
+function requireSteps(c){
+ c.stepCheck||=S.start(c.spec);
+ if(c.stepCheck)c.stepCheck.required=true;
+}
+function pendingStep(c){return !!(c?.stepCheck?.required&&!c.done&&S.prompt(c.stepCheck,c.spec));}
 function answer(correct,btn,response,override=null){
  const c=current();if(!running||session.phase==='lesson'||!c||c.done)return;
+ if(pendingStep(c)){$('stepInput')?.focus();return;}
  audio()?.resume?.().catch(()=>{});tick();
  const value=response??(c.spec.kind==='key'?parseEntry():null);
  const display=c.spec.kind==='choice'?(c.spec.choices.find(o=>o.v===value)?.t||String(value)):c.spec.kind==='parts'?String(value):q.entry;
@@ -268,7 +286,11 @@ function answer(correct,btn,response,override=null){
  else{
   c.tries++;q.tries=c.tries;padLocked=false;
   // Multi-step questions: find the step that went wrong before trying again.
-  if(!c.stepCheck&&session.kind!=='checkin')c.stepCheck=S.start(c.spec);
+  if(session.kind==='course'&&c.spec.kind==='key'&&!c.spec.sourceId){
+   // A worked solution after three distinct errors stops trial-and-error.
+   if(c.tries>=3&&(c.spec.focusBlock!=null||c.stepCheck?.required)){settle(false,true);return;}
+   requireSteps(c);
+  }else if(!c.stepCheck&&session.kind!=='checkin')c.stepCheck=S.start(c.spec);
   const working=c.strokes?.length||Object.values(c.notes||{}).some(Boolean);
   c.lastFeedback=feedback.message+(feedback.tag==='calculation-slip'&&c.spec.wordProblem&&!working&&!c.stepCheck?' Writing each step in ✎ Think helps.':'');
   $('quizSpeech').textContent=c.lastFeedback;$('obstacleRow').hidden=false;
@@ -279,25 +301,30 @@ function answer(correct,btn,response,override=null){
   persist();
  }
 }
-// One box per step, shown only after a wrong answer. A right step is
+// One box per step, shown during guided work or after a miss. A right step is
 // confirmed; a missed step shows its calculation, then its worked value.
 function renderStepCheck(){
- $('stepCheck')?.remove();const c=current();if(!c||c.done||!c.stepCheck)return;
+ $('stepCheck')?.remove();const c=current();
+ document.querySelector('#scr-quiz .answer-card').hidden=pendingStep(c);
+ if(!c||c.done||!c.stepCheck)return;
  const p=S.prompt(c.stepCheck,c.spec),box=document.createElement('section');box.id='stepCheck';box.className='helpbox step-check';box.setAttribute('aria-label','Check your steps');
- box.innerHTML='<h3>Check your steps</h3>'+(p?`<form id="stepForm" novalidate><label for="stepInput">Step ${p.index+1} of ${p.count} · ${esc(p.text)}</label><div class="step-row">${p.money?'<span class="part-unit">$</span>':''}<input id="stepInput" inputmode="${p.money||p.dec?'decimal':'numeric'}" autocomplete="off" maxlength="9">${p.unit?`<span class="part-unit">${esc(p.unit)}</span>`:''}<button class="btn" type="submit">Check step</button></div></form>`:'')+`<p role="status" id="stepStatus">${esc(c.stepCheck.feedback||'Type what you got for this step. We’ll find where the slip is.')}</p>`;
+ box.innerHTML='<h3>Check your steps</h3>'+(p?`<form id="stepForm" novalidate><label for="stepInput">Step ${p.index+1} of ${p.count} · ${esc(p.text)}</label><div class="step-row">${p.money?'<span class="part-unit">$</span>':''}<input id="stepInput" inputmode="${p.money||p.dec?'decimal':'numeric'}" autocomplete="off" maxlength="9">${p.unit?`<span class="part-unit">${esc(p.unit)}</span>`:''}<button class="btn" type="submit">Check step</button></div></form>`:'')+`<p role="status" id="stepStatus">${esc(c.stepCheck.feedback||(c.stepCheck.required?'Check this step first. Then enter your final answer.':'Type what you got for this step. We’ll find where the slip is.'))}</p>`;
  ($('wordSupport')||$('helpBox')||$('qvis')).after(box);
  const form=$('stepForm');if(!form)return;
  form.onsubmit=e=>{
   e.preventDefault();tick();const r=S.submit(c.stepCheck,c.spec,$('stepInput').value);
   if(r.status==='format'){$('stepStatus').textContent=r.message;return;}
-  c.stepCheck.feedback=r.message;persist();renderStepCheck();$('stepInput')?.focus();
+  c.stepCheck.feedback=r.message;persist();renderStepCheck();
+  if($('stepInput'))$('stepInput').focus();
+  else if(c.stepCheck.required){answerUI();if(method==='keyboard')$('typedAnswer').focus();}
  };
 }
 function settle(independent,revealed,manual=false){
  const c=current();if(!c||c.done)return;
- tick();independent=!!independent&&!c.wordSupport?.used;c.done=true;c.revealed=revealed;padLocked=true;
+ tick();independent=!!independent&&!c.wordSupport?.used&&!c.spec.guided&&!c.stepCheck?.log?.length;c.done=true;c.revealed=revealed;padLocked=true;
  c.feedback=manual?'Saved for a grown-up’s review.':revealed?'Let’s learn from this. '+c.spec.fact:independent?'You worked it out! '+c.spec.fact:c.confidence==='guess'?'You found the answer. Let’s check why it works. '+c.spec.fact:c.repeated?'A familiar question! Let’s try another one next. '+c.spec.fact:'You got there with help. '+c.spec.fact;
  const event={id:c.id,session:session.id,skill:c.spec.skill,year:c.spec.year,tier:c.spec.tier,at:Date.now(),independent:!!independent,correct:!revealed&&!manual,manual,lessonHelp:!!c.lessonHelp,hints:c.hints,tries:c.tries,revealed,elapsedMs:c.elapsed+Math.max(0,Date.now()-c.started),signature:c.spec.signature,question:c.spec.qtext,answer:c.spec.ans,notes:c.notes,strokes:c.strokes,attempts:c.attempts||[],confidence:c.confidence||'unreported',obstacle:c.obstacle||null,phase:c.phase||'practice',reviewGapMs:Math.max(0,Math.min(c.reviewGapMs||0,c.started-L.exposure(learning,c.spec.skill))),form:c.spec.form||K.form(c.spec),family:c.spec.family,bankRevision:c.spec.bankRevision,sourceId:c.spec.sourceId,sourcePaper:c.spec.sourcePaper,sourceQuestion:c.spec.sourceQuestion,sourcePage:c.spec.sourcePage,repeated:!!c.repeated,course:session.kind==='course',activeMs:c.activeMs??null,answerDisplay:answerText(),money:!!c.spec.money,updatedAt:Date.now()};
+ if(c.spec.focusBlock!=null){event.focusBlock=c.spec.focusBlock;event.guided=!!c.spec.guided;}
  if(c.nightlyPlan)event.nightlyPlan={...c.nightlyPlan};
  const wordSupport=window.HanaWordSupport?.evidence(c.wordSupport);if(wordSupport)event.wordSupport=wordSupport;
  const stepCheck=S.evidence(c.stepCheck);if(stepCheck)event.stepCheck=stepCheck;if(c.sameAnswer)event.sameAnswer=c.sameAnswer;
@@ -305,7 +332,7 @@ function settle(independent,revealed,manual=false){
  const nextEvidence=L.evidence(learning,c.spec.skill);
  // Offer two smaller foundation steps inside a daily session. Explicit focus
  // and check-in sessions stay on the parent/learner's chosen path.
- if((session.kind==='daily'||session.kind==='course')&&nextEvidence.reteach){
+ if(!session.focusPlan&&(session.kind==='daily'||session.kind==='course')&&nextEvidence.reteach){
   const prerequisite=C.skills.find(s=>s.id===C.skills.find(s=>s.id===c.spec.skill)?.prerequisite&&s.year===session.year&&!s.manual);
   session.repairs||={};
   if(prerequisite&&!session.repairs[c.spec.skill]&&!L.evidence(learning,prerequisite.id).secure){
@@ -315,7 +342,7 @@ function settle(independent,revealed,manual=false){
   }
  }
  changed();
- if(!manual&&session.kind!=='checkin')c.feedback+=' '+(nextEvidence.reteach?'We’ll revisit the idea before the next question.':nextEvidence.change==='stretch'?'You’re ready for a little more challenge.':nextEvidence.change==='support'?'Let’s use a smaller step next.':'');
+ if(!manual&&!session.focusPlan&&session.kind!=='checkin')c.feedback+=' '+(nextEvidence.reteach?'We’ll revisit the idea before the next question.':nextEvidence.change==='stretch'?'You’re ready for a little more challenge.':nextEvidence.change==='support'?'Let’s use a smaller step next.':'');
  const fact=c.spec.fact;
  renderCurrent();
  if(!manual){

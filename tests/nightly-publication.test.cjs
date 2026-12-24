@@ -39,3 +39,23 @@ test('worker protocol rejects unknown fields, wrong dates, wrong student and unk
 });
 
 test('worker catalog and generated plans match the actual app release',()=>{const D=require('../curriculum.js');require('../problems.js');const C=require('../nightly-priority-core.js');assert.deepEqual(catalog.Hana.maths,D.skills.filter(s=>!s.manual).map(s=>s.id));const p=prepare().plan;assert.deepEqual(C.validate(p,'Hana',{maths:id=>catalog.Hana.maths.includes(id)},now),p);});
+
+test('a Singapore export can reach the next local morning through the existing v1 relay',()=>{
+ const V=require('../tools/verify-learning-source.cjs'),C=require('../nightly-priority-core.js');
+ const calendar='Asia/Singapore',run=Date.parse('2026-11-27T09:20:00Z'),at=run-5*3600000;
+ function verify(timeZone){
+  const raw=Buffer.from(JSON.stringify({app:'Hana learning',schemaVersion:1,timeZone,exportedAt:at,exportedAtISO:new Date(at).toISOString(),learning:{events:[],checks:[]}}));
+  const m={id:'src',name:'review',mimeType:'text/plain',parents:['family'],size:raw.length,modifiedTime:new Date(at+1000).toISOString()};
+  return V.verify(raw,m,m,{student:'Hana',fileId:'src',parentId:'family'},run);
+ }
+ assert.throws(()=>verify('UTC'),/timezone/);
+ assert.ok(verify('America/Chicago'));
+ const {proof}=verify(calendar);
+ const {plan}=P.prepare({student:'Hana',sourceExportedAt:proof.sourceExportedAt,calendar,subjects,validate,now:run});
+ const morning=Date.parse('2026-11-28T00:10:00Z');
+ assert.equal(plan.timeZone,'America/Chicago');assert.equal(plan.sessionDate,'2026-11-28');
+ assert.ok(P.replacement(P.inspectDocument(doc('null\n'),'synthetic','Hana'),plan,validate,run,calendar));
+ C.validate(plan,'Hana',{maths:id=>catalog.Hana.maths.includes(id)},morning);
+ assert.equal(C.usable(plan,run,calendar),false);assert.equal(C.usable(plan,morning,calendar),true);
+ assert.equal(C.usable(plan,morning,'America/Chicago'),false);
+});

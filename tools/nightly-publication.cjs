@@ -3,18 +3,23 @@
 const DAY=86400000,ZONE='America/Chicago',PREFIX={Euna:'nightly-',Hana:'hana-nightly-',Jonah:'jonah-nightly-'};
 const copy=x=>JSON.parse(JSON.stringify(x));
 function canonical(x){if(Array.isArray(x))return '['+x.map(canonical).join(',')+']';if(x&&typeof x==='object')return '{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+canonical(x[k])).join(',')+'}';return JSON.stringify(x);}
-function day(at){return new Intl.DateTimeFormat('en-CA',{timeZone:ZONE,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(at));}
+function day(at,calendar=ZONE){return new Intl.DateTimeFormat('en-CA',{timeZone:calendar,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(at));}
 function addDay(d,n){return new Date(Date.parse(d+'T12:00:00Z')+n*DAY).toISOString().slice(0,10);}
-function windowFor(now=Date.now()){
+function windowFor(now=Date.now(),calendar=ZONE){
+ if(![ZONE,'Asia/Singapore'].includes(calendar))throw Error('Unexpected session calendar');
  if(!Number.isFinite(now))throw Error('Invalid real clock');
- const localDate=day(now),hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:ZONE,hour:'2-digit',hourCycle:'h23'}).format(new Date(now)));
- // An early evening scheduler must not publish a plan that expires at midnight.
- const sessionDate=hour>=20?addDay(localDate,1):localDate;
- return {timeZone:ZONE,localDate,sessionDate,reviewedDate:addDay(sessionDate,-1),generatedAt:new Date(now).toISOString()};
+ const localDate=day(now,calendar),hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:calendar,hour:'2-digit',hourCycle:'h23'}).format(new Date(now)));
+ // The family job runs at 03:20 Chicago (16:20 or 17:20 Singapore).
+ // Prepare the next school day from that afternoon in Singapore.
+ const sessionDate=hour>=(calendar==='Asia/Singapore'?16:20)?addDay(localDate,1):localDate;
+ return {timeZone:calendar,localDate,sessionDate,reviewedDate:addDay(sessionDate,-1),generatedAt:new Date(now).toISOString()};
 }
-function prepare({student,sourceExportedAt,subjects,existing=null,validate,now=Date.now()}){
+function prepare({student,calendar=ZONE,sourceExportedAt,subjects,existing=null,validate,now=Date.now()}){
  if(!PREFIX[student]||typeof validate!=='function')throw Error('Student and app validator required');
- const w=windowFor(now),source=Date.parse(sourceExportedAt);
+ // Only the activity calendar changes. Retain the wire zone and the more
+ // conservative source day required by the deployed v1 relay.
+ if(student!=='Hana'&&calendar!==ZONE)throw Error('Unexpected session calendar');
+ const w=windowFor(now,calendar),source=Date.parse(sourceExportedAt);
  if(!Number.isFinite(source)||source>now||now-source>3*DAY)throw Error('Source is not current enough for publication');
  const reviewedDate=[w.reviewedDate,day(source)].sort()[0];
  if(Date.parse(w.sessionDate)-Date.parse(reviewedDate)>3*DAY)throw Error('Review date outside permitted window');
@@ -50,9 +55,9 @@ function inspectDocument(input,expectedId,student){
  if(plan&&(plan.schema!==1||plan.student!==student))throw Error('Machine-plan identity conflict');
  return {documentId:expectedId,revisionId:d.revisionId,tabId,endIndex:end-1,plan,text};
 }
-function replacement(inspected,plan,validate,now=Date.now()){
+function replacement(inspected,plan,validate,now=Date.now(),calendar=ZONE){
  if(typeof validate!=='function')throw Error('App validator required');validate(plan,now);
- if(plan.sessionDate!==windowFor(now).sessionDate)throw Error('Publication date rolled over; rebuild from real clock');
+ if(plan.sessionDate!==windowFor(now,plan.student==='Hana'?calendar:ZONE).sessionDate)throw Error('Publication date rolled over; rebuild from real clock');
  if(inspected.plan&&(inspected.plan.student!==plan.student||inspected.plan.sessionDate>plan.sessionDate))throw Error('Document identity or date advanced');
  if(inspected.plan?.sessionDate===plan.sessionDate){
   if(canonical(inspected.plan)===canonical(plan))return null;
@@ -102,8 +107,9 @@ if(require.main===module){
   const now=Date.now(),{verify}=require('./verify-learning-source.cjs');
   const checked=verify(fs.readFileSync(input.sourcePath),read(input.beforePath),read(input.afterPath),{student:input.student,fileId:input.sourceFileId,parentId:input.parentId},now);
   const doc=inspectDocument(read(input.documentPath),input.documentId,input.student),validate=appValidator(input.student);
-  const prepared=prepare({student:input.student,sourceExportedAt:checked.proof.sourceExportedAt,subjects:input.subjects,existing:doc.plan,validate,now});
-  output={...prepared,request:replacement(doc,prepared.plan,validate,now),sourceProof:checked.proof};
+  const calendar=input.student==='Hana'&&checked.source.timeZone==='Asia/Singapore'?'Asia/Singapore':ZONE;
+  const prepared=prepare({student:input.student,calendar,sourceExportedAt:checked.proof.sourceExportedAt,subjects:input.subjects,existing:doc.plan,validate,now});
+  output={...prepared,request:replacement(doc,prepared.plan,validate,now,calendar),sourceProof:checked.proof};
  }else{const prepared=read(input.preparedPath);output=verifyReadback(read(input.documentPath),input.documentId,prepared.plan);}
  fs.writeFileSync(outputPath,JSON.stringify(output,null,2));
  console.log(mode==='prepare'?'Prepared guarded private publication. Invoke the returned request, then verify native readback.':'Verified native plan publication. Device receipt remains separately unverified.');

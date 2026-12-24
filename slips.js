@@ -57,7 +57,7 @@ function kind(e){
 // She found and fixed her own slip on the next try, with no hint, reveal,
 // lesson, prompt or worked step. Not an independent answer, and not a sign
 // that the idea needs re-teaching either.
-const unaided=e=>!e.hints&&!e.lessonHelp&&!e.repeated&&e.confidence!=='guess'&&!e.wordSupport?.used&&!e.stepCheck?.shown;
+const unaided=e=>!e.hints&&!e.lessonHelp&&!e.repeated&&e.confidence!=='guess'&&!e.wordSupport?.used&&!e.stepCheck?.used&&!e.stepCheck?.shown&&!e.guided;
 function selfCorrected(e){return !!e&&kind(e)==='slip'&&e.correct!==false&&!e.revealed&&!e.manual&&e.tries===1&&unaided(e);}
 // The plan was right and no teaching help was used, however the question
 // ended. The model does not need re-teaching after one of these.
@@ -130,6 +130,11 @@ function submit(state,spec,text,at=Date.now()){
  if(correct){
   state.log.push({step:state.stage,tries:state.tries,correct:true,shown:false,at});state.stage++;state.tries=0;
   return {status:'right',message:`✓ ${step.label||'That step'} is right: ${show(step)}. ${last?'Now use it to finish the question.':'Next step.'}`};
+ }
+ if(state.tries>=2&&state.required){
+  if(state.tries===2)state.log.push({step:state.stage,tries:2,correct:false,shown:true,at});
+  state.shown=true;
+  return {status:'shown',message:`Here is that step: ${step.expr} = ${show(step)}. Type the result to use it.`};
  }
  if(state.tries>=2){
   state.log.push({step:state.stage,tries:state.tries,correct:false,shown:true,at});state.stage++;state.tries=0;state.shown=true;

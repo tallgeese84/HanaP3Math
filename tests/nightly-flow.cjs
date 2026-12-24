@@ -3,7 +3,8 @@
 const {JSDOM,VirtualConsole}=require('jsdom'),assert=require('node:assert/strict');
 const {webcrypto}=require('node:crypto');
 const Core=require('../nightly-priority-core.js');
-const now=Date.now(),today=Core.day(now),previous=new Date(Date.parse(today+'T12:00:00Z')-86400000).toISOString().slice(0,10);
+const calendar=Intl.DateTimeFormat().resolvedOptions().timeZone==='Asia/Singapore'?'Asia/Singapore':'America/Chicago';
+const now=Date.now(),today=Core.day(now,calendar),previous=new Date(Date.parse(today+'T12:00:00Z')-86400000).toISOString().slice(0,10);
 let remote={schema:1,id:'hana-nightly-'+today,revision:1,student:'Hana',timeZone:'America/Chicago',reviewedDate:previous,sessionDate:today,generatedAt:new Date(now).toISOString(),sourceExportedAt:new Date(now-60000).toISOString(),subjects:{maths:{focus:'Explore place value.',skills:['p3-place']}}};
 const requests=[];
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
