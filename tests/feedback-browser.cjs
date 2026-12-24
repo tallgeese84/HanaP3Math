@@ -24,12 +24,12 @@ const root=path.join(__dirname,'..');
   async function correct(){const s=await page.evaluate(()=>HanaStudio.getSession().current.spec);if(s.kind==='key'){await page.locator('#useKeyboard').click();await page.locator('#typedAnswer').fill(s.money?(s.ans/100).toFixed(2):String(s.ans));await page.locator('#answerForm button').click();}else if(s.kind==='parts')await fillParts(page,s);else await page.locator('#pad button').nth(s.choices.findIndex(v=>v.v===s.ans)).click();await clear();}
   async function lesson(){await page.locator('#lessonNext').click();await page.locator('#lessonNext').click();const i=await page.evaluate(()=>{const l=HanaLessons.get(HanaStudio.getSession().lesson.skill);return l.check.options.indexOf(l.check.answer);});await page.locator('#lessonChoices button').nth(i).click();await page.locator('#lessonNext').click();}
   async function report(){await page.evaluate(()=>window.grownupGate.unlock(3600000));await page.locator('#dockMore').click();await page.locator('#openProgress').click();}
-  await page.locator('#startCheckin').click();await page.locator('[data-confidence="guess"]').click();await correct();
+  await page.locator('#tabLibrary').click();await page.locator('#startCheckin').click();await page.locator('#reflect summary').click();await page.locator('[data-confidence="guess"]').click();await correct();
   let e=await page.evaluate(()=>HanaStudio.getLearning().events.at(-1));assert.equal(e.independent,false);assert.equal(e.confidence,'guess');assert.equal(e.attempts.length,1);assert.equal(e.attempts[0].response,e.answer);assert.equal(e.attempts[0].correct,true);
   
   // A wrong numeric response is retained even after recovery, and confidence freezes on submission.
   await page.evaluate(()=>HanaStudio.start('focus','p3-place'));await lesson();
-  const wrong=await page.evaluate(()=>HanaStudio.getSession().current.spec.ans*10);await page.locator('[data-confidence="sure"]').click();
+  const wrong=await page.evaluate(()=>HanaStudio.getSession().current.spec.ans*10);await page.locator('#reflect summary').click();await page.locator('[data-confidence="sure"]').click();
   await page.locator('#typedAnswer').fill(String(wrong));await page.locator('#answerForm button').click();assert.match(await page.locator('#quizSpeech').innerText(),/place/);assert.equal(await page.locator('[data-confidence="guess"]').isDisabled(),true);
   await page.locator('[data-obstacle="method"]').click();await page.locator('#dockThink').click();await page.locator('#workingText').fill('I looked at the place of the digit.');await page.locator('#thinkDialog [data-close]').click();
   
