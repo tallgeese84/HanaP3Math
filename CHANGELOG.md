@@ -1,3 +1,7 @@
+# h34 — Hana’s avatar and clearer Chinese prompts
+
+Hana’s avatar now appears on Today and the app icon. Choosing a buddy still works in the collection and games. Chinese recognition, dictation and memory practice use full-size, individually outlined blanks that scale with the Chinese characters. Each writing clue appears just once, with its pronunciation and meaning.
+
 # h33 — one next step for Hana
 
 Today opens with a single activity and a Maths and Chinese time card for each 20-minute goal. The main action returns to a saved checkpoint, lesson or question before starting new Maths. After Maths it offers Chinese, then a visit to Buddies. Both cards still work for extra practice.

@@ -259,6 +259,11 @@ function reward(){
    d.stars++;return ' · +1 '+cfg.prize;
  }catch{return '';}
 }
+// Draw a full character cell instead of relying on the device font's □ glyph.
+// Keep the plain prompts for grading, speech and saved work.
+const missingCell='<span class="char-blank" role="img" lang="en" aria-label="Missing character"></span>';
+const promptText=text=>safe(text).replaceAll('□',missingCell);
+
 // Guided reading only. Never annotate a tone/recognition question, a hidden
 // handwriting target, a placement item, or an unseen oral passage.
 function annotated(text){
@@ -278,7 +283,7 @@ function annotated(text){
      syllables[i]=chars[i-1]===chars[i+1]?'yi':fourth?'yí':'yì';
    }
  }
- return '<span class="han" lang="zh-Hans">'+chars.map((c,i)=>syllables[i]&&c!=='□'?'<ruby>'+safe(c)+'<rt lang="zh-Latn">'+safe(syllables[i])+'</rt></ruby>':safe(c)).join('')+'</span>';
+ return '<span class="han" lang="zh-Hans">'+chars.map((c,i)=>c==='□'?missingCell:syllables[i]?'<ruby>'+safe(c)+'<rt lang="zh-Latn">'+safe(syllables[i])+'</rt></ruby>':safe(c)).join('')+'</span>';
 }
 const showPy=()=>S.showPinyin!==false;
 function pyMode(){
@@ -314,9 +319,12 @@ function write(u,c,dictation=false){
  const a=info(u,c),d=stat(c),n=d.n,hidden=dictation||n>=35,soft=n>=15,outline=!hidden;
  const stage=dictation?'听写 · Dictation':hidden?'默写 · From memory':soft?'轻描 · Light trace':'描红 · Trace';
  const phrase=a[1],clue=phrase.replaceAll(c,'□'),say=()=>speak((['为','弹','觉','倒','脏','仔','尽','漂','假','差','似','晃','量','得','数','系','着','的','了','重','谁','便','称','长'].includes(c)?'':c+'。')+phrase);
- const model=hidden?'<div class="mystery">'+safe(clue)+'</div>':'<div id="model" aria-label="Stroke demonstration"></div>';
+ const example=hidden
+   ? '<h2 class="mystery" lang="zh-Hans">'+promptText(clue)+'</h2>'
+   : '<div id="model" aria-label="Stroke demonstration"></div>';
+ const phraseHeading=hidden?'':'<h2 lang="zh-Hans">'+annotated(phrase)+'</h2>';
  const title=dictation?'Fill in the missing character':junior?(hidden?'Write it!':'Follow the strokes'):'Write the character';
- const stamp=page('work',heading(u,title,!hidden)+'<div class="workspace"><section class="card source"><div class="example">'+model+'<div><div class="py">'+safe(a[0])+'</div><h2 lang="zh-Hans">'+(hidden?safe(clue):annotated(phrase))+'</h2><p>'+safe(a[2])+'</p></div></div>'+
+ const stamp=page('work',heading(u,title,!hidden)+'<div class="workspace"><section class="card source"><div class="example">'+example+'<div><div class="py">'+safe(a[0])+'</div>'+phraseHeading+'<p>'+safe(a[2])+'</p></div></div>'+
    '<div class="actions">'+sound+'<button id="demo">'+(hidden?'Show me':'Watch')+'</button></div>'+note+
    (!hidden&&a[4]?'<p class="sample">'+annotated(a[4])+'</p>':'')+
    (!hidden?tones():'')+'<div class="lifetime"><div class="spread"><b>'+stage+'</b><strong id="count">'+n+' / 50</strong></div><progress max="50" value="'+n+'"></progress><small>'+(!soft?'Trace to 15':!hidden?'Lighter guide to 35':'Write from memory to 50')+' · '+ink[c].strokes.length+' stroke'+(ink[c].strokes.length===1?'':'s')+'</small></div></section>'+
@@ -404,7 +412,7 @@ function pickQuiz(u,c,mode){
 }
 function question(u,c,mode){
  const q=pickQuiz(u,c,mode);
- const html=heading(u,q.q,false)+'<section class="card centre"><h2 class="big">'+safe(q.prompt)+'</h2><p class="meaning">'+safe(q.clue)+'</p>'+sound+note;
+ const html=heading(u,q.q,false)+'<section class="card centre"><h2 class="big" lang="'+(mode==='word'?'en':'zh-Hans')+'">'+promptText(q.prompt)+'</h2><p class="meaning">'+safe(q.clue)+'</p>'+sound+note;
  choice(html,q,mode,q.chosen,()=>{if(mode!=='tone')S.cursor++;advance();},'today');
  on('#listen',()=>speak(q.audio));if(junior)speak(q.chosen+'。'+q.audio);
 }
