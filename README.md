@@ -1,6 +1,6 @@
 # Hana’s Maths Studio — Singapore P3 & P4
 
-**Build h33** gives Hana a daily Maths and Chinese classroom with the same navigation as Euna’s.
+**Build h34** uses Hana’s avatar on Today and the app icon, with full-size blanks for missing Chinese characters. The Maths and Chinese classroom follows Euna’s navigation.
 
 [Open the app](https://tallgeese84.github.io/HanaP3Math/)
 

@@ -30,7 +30,13 @@ small,summary{font-size:14px;color:#506171}
 .card>*+*{margin-top:18px}.workspace{display:grid;grid-template-columns: .9fr 1.1fr;gap:24px;align-items:start}
 .source{position:relative}.example{justify-content:flex-start;gap:18px}.example h2{font-size:32px;font-weight:650;overflow-wrap:anywhere}
 .py{color:var(--pop);font-size:23px;font-weight:720}
-#model,.mystery{border-radius:18px;background:var(--wash);width:42%;max-width:148px;aspect-ratio:1;display:grid;place-items:center;font-size:27px;flex-shrink:0}
+#model{border-radius:18px;background:var(--wash);width:42%;max-width:148px;aspect-ratio:1;display:grid;place-items:center;font-size:27px;flex-shrink:0}
+/* The empty cell scales with its neighbours, including in larger quiz prompts. */
+.char-blank{display:inline-block;width:1.1em;height:1.1em;vertical-align:-.17em;margin-inline:.085em;border:max(2px,.065em) solid var(--accent);border-radius:.13em;background:var(--wash)}
+.example:has(.mystery){flex-wrap:wrap;row-gap:8px}
+.example h2.mystery{background:var(--wash);border-radius:.45em;padding:.34em .42em;white-space:nowrap;line-height:1.4;font-size:clamp(32px,4.9vw,44px)}
+.mystery .char-blank{background:white}
+.mystery+div{flex:1 1 6em}
 .sample{line-height:1.6;font-size:21px}
 #model svg,#pad svg{max-width:100%;height:auto;display:block}
 .actions{justify-content:flex-start;flex-wrap:wrap}.actions button{flex:auto}
@@ -68,7 +74,9 @@ select{min-width:0;max-width:100%}.selectors select:last-child{flex:1}
  .card{border-radius:18px;padding:14px}.card>*+*{margin-top:12px}
  .source{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 10px}
  .source>*{margin:0!important}.example{gap:9px}.example h2{font-size:22px}.py{font-size:18px}.example p{font-size:14px}
- #model,.mystery{width:min(19vw,88px);border-radius:12px;font-size:18px}
+ .example h2.mystery{font-size:clamp(24px,7.5vw,32px);padding:.28em .34em}
+ .mystery+div{flex-basis:5em}
+ #model{width:min(19vw,88px);border-radius:12px;font-size:18px}
  .sample{display:none}.source .actions{flex-direction:column;gap:4px}.source button{width:100%;font-size:14px;padding:4px 8px;min-height:40px}
  .lifetime,#audio{grid-column:1/-1;padding-top:4px}.lifetime small{display:none}.lifetime b{font-size:14px}.lifetime progress{margin:3px 0;height:7px}#count{font-size:17px}
  #pad{width:min(100%,max(223px,100dvh - 478px),370px);margin-top:10px}
@@ -96,7 +104,6 @@ select{min-width:0;max-width:100%}.selectors select:last-child{flex:1}
  .source:has(#audio:not([hidden]))+.padcard #pad{width:min(100%,max(190px,100dvh - 520px),355px)}
  #audio{font-size:12px}
  .example{min-width:0}.example p{overflow-wrap:anywhere}
- .mystery{font-size:19px}
 }
 
 /* Each reading stays attached to its character at any line width. */

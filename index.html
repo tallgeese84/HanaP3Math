@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow, noarchive, noimageindex">
 <title>Hana’s Maths &amp; Chinese Studio</title>
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="manifest.json?v=h34">
 <meta name="theme-color" content="#f8f6fb">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="PokéQuest">
-<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Hana Studio">
+<link rel="icon" type="image/png" href="icon-192.png?v=h34">
+<link rel="apple-touch-icon" href="icon-192.png?v=h34">
 <style>
   :root{
     --ink:#2B2E5C; --cream:#FFF9EE; --paper:#F6F3FF;
@@ -617,20 +618,20 @@
     .choices button{ font-size:20px; }
   }
 </style>
-<link rel="stylesheet" href="studio.css?v=h33">
-<script src="grownup-gate.js?v=h33"></script>
-<script src="curriculum.js?v=h33"></script>
-<script src="slips.js?v=h33"></script>
-<script src="learning.js?v=h33"></script>
-<script src="lessons.js?v=h33"></script>
-<script src="coach.js?v=h33"></script>
-<script src="learning-review.js?v=h33"></script>
-<script src="problems.js?v=h33"></script>
-<script src="exam-style.js?v=h33"></script>
-<script src="course.js?v=h33"></script>
-<script src="papers.js?v=h33"></script>
-<link rel="stylesheet" href="classroom.css?v=h33">
-<script data-student="hana" src="family/chinese.js?v=4"></script>
+<link rel="stylesheet" href="studio.css?v=h34">
+<script src="grownup-gate.js?v=h34"></script>
+<script src="curriculum.js?v=h34"></script>
+<script src="slips.js?v=h34"></script>
+<script src="learning.js?v=h34"></script>
+<script src="lessons.js?v=h34"></script>
+<script src="coach.js?v=h34"></script>
+<script src="learning-review.js?v=h34"></script>
+<script src="problems.js?v=h34"></script>
+<script src="exam-style.js?v=h34"></script>
+<script src="course.js?v=h34"></script>
+<script src="papers.js?v=h34"></script>
+<link rel="stylesheet" href="classroom.css?v=h34">
+<script data-student="hana" src="family/chinese.js?v=5"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -752,7 +753,9 @@
         </div>
         <div class="meadow">
           <img class="hills" src="study-hills.svg" alt="" draggable="false">
-          <button type="button" id="buddyBox" aria-label="Visit my buddies"></button>
+          <button type="button" id="buddyBox" aria-label="Visit my buddies">
+            <img src="hana-avatar.png" width="345" height="480" alt="Hana" draggable="false">
+          </button>
         </div>
       </section>
       <div class="plan-heading"><h2 id="planTitle">Today’s plan</h2><div class="plan-count"><span id="planCount">0 of 2 done</span><progress id="planBar" aria-label="Subjects finished" max="2" value="0"></progress></div></div>
@@ -1036,7 +1039,7 @@
   </div>
 </div>
 
-<script src="maths-clock.js?v=h33"></script>
+<script src="maths-clock.js?v=h34"></script>
 <script>
 'use strict';
 /* ============================================================
@@ -1045,7 +1048,7 @@
      2. add a line to CHANGELOG.md saying what changed
    The version shows under the title and in ☁️ → Check build.
    ============================================================ */
-const APP_VERSION = 'h33';
+const APP_VERSION = 'h34';
 /* ============================================================
    PokéMath Quest — Hana · Singapore MOE Primary 3 maths
    Numbers to 10&nbsp;000 · Add & Subtract · Multiply & Divide
@@ -1464,20 +1467,11 @@ function updateBallPill(){
   document.getElementById('ballCount').textContent = ballStars + '/' + ballNeed();
 }
 function renderBuddyHome(){
-  const box = document.getElementById('buddyBox'), id = pkBuddy || 25;
-  const name = monName(id), remaining = ballNeed()-ballStars;
+  const remaining = ballNeed()-ballStars;
   document.getElementById('teamTally').textContent = caught.length + '/' + DEX_TOTAL + ' caught';
   document.getElementById('rewardStars').textContent = stars + (stars===1?' star':' stars');
   const goal = caught.length>=DEX_TOTAL?'Collection complete!':remaining+' more '+(remaining===1?'star':'stars')+(pkBuddy?' to meet a new buddy.':' to meet Pikachu.');
   document.getElementById('nextBuddy').textContent = document.getElementById('buddyGoal').textContent = goal;
-  if(box.dataset.buddy===String(id))return;
-  box.dataset.buddy=String(id);
-  box.setAttribute('aria-label','Visit my buddies');
-  const img = new Image();
-  img.alt = name;
-  img.onerror = () => { img.onerror=null; img.src='hana-avatar.png'; img.alt='Hana'; };
-  img.src = imgArt(id);
-  box.replaceChildren(img);
 }
 let teamFilter = 'all';
 function renderTeam(){
@@ -4200,15 +4194,15 @@ document.getElementById('buildTag').textContent = 'build ' + APP_VERSION;
 renderSoundButton();document.getElementById('cloudBtn').textContent='⋯';document.getElementById('cloudBtn').setAttribute('aria-label','Grown-up settings');
 window.hanaBoot = loadStars();
 </script>
-<script src="exam-bank.js?v=h33"></script>
-<script src="nightly-priority-core.js?v=h33"></script>
-<script src="word-support.js?v=h33"></script>
-<script src="studio.js?v=h33"></script>
-<script src="progress.js?v=h33"></script>
-<script src="drive-mirror.js?v=h33"></script>
-<script src="plan-ui.js?v=h33"></script>
-<script src="nightly-plan.js?v=h33"></script>
-<script src="exam-library.js?v=h33"></script>
+<script src="exam-bank.js?v=h34"></script>
+<script src="nightly-priority-core.js?v=h34"></script>
+<script src="word-support.js?v=h34"></script>
+<script src="studio.js?v=h34"></script>
+<script src="progress.js?v=h34"></script>
+<script src="drive-mirror.js?v=h34"></script>
+<script src="plan-ui.js?v=h34"></script>
+<script src="nightly-plan.js?v=h34"></script>
+<script src="exam-library.js?v=h34"></script>
 
 </body>
 </html>

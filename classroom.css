@@ -47,10 +47,10 @@ h1,h2,h3{font-family:var(--head);font-weight:900;letter-spacing:-.026em;text-wra
 #startCourse{display:inline-flex;align-items:center;justify-content:center;gap:22px;min-height:54px;padding:13px 24px;font:800 18px/1.28 var(--font);border:0;border-radius:16px;margin-top:24px;box-shadow:0 4px 0 #4b31a2,0 7px 14px #5631a51a}
 #startCourse::after{content:"";width:20px;height:18px;background:currentColor;clip-path:polygon(0 44%,76% 44%,45% 11%,55% 0,100% 50%,55% 100%,45% 89%,76% 56%,0 56%);flex:none}
 #startCourse:active{box-shadow:0 1px 0 #4b31a2;transform:translateY(3px)}
-.meadow{position:absolute;right:0;bottom:-1px;width:54%;aspect-ratio:560/320;pointer-events:none}
-.meadow .hills{position:absolute;inset:0;width:100%;height:100%}
-#buddyBox{position:absolute;left:41%;width:40%;aspect-ratio:1;bottom:11%;margin:0;pointer-events:auto;border-radius:50%}
-#buddyBox img{display:block;width:100%!important;height:100%!important;object-fit:contain;filter:drop-shadow(0 6px 2px #5140781a)}
+.meadow{position:absolute;top:0;right:0;bottom:-1px;width:54%;pointer-events:none}
+.meadow .hills{position:absolute;right:0;bottom:0;width:100%;height:auto}
+#buddyBox{position:absolute;left:39%;width:44%;height:91%;bottom:0;margin:0;pointer-events:auto;border-radius:40% 40% 0 0}
+#buddyBox img{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 3px 5px #51407826)}
 .plan-heading{margin:clamp(22px,3.7vh,36px) 0 15px}
 .plan-count{font-size:15px;gap:13px}
 #planBar{appearance:none;background:var(--edge);height:7px;width:88px;overflow:hidden;border:0;border-radius:9px;accent-color:var(--accent)}
@@ -164,12 +164,13 @@ h1,h2,h3{font-family:var(--head);font-weight:900;letter-spacing:-.026em;text-wra
  .next-copy{width:100%;padding:22px;align-self:stretch;display:flex;align-items:flex-start;flex-direction:column}
  .next-meta{gap:8px;font-size:13px}
  #nowLabel{font-size:11px}
- #todayTask{font-size:clamp(23px,5.75vw,28px);margin:7px 0 0}
- #taskDetail{font-size:15px;line-height:1.35;max-width:62%;margin:9px 0 17px}
+ #courseFocus{width:100%;pointer-events:none}
+ #todayTask{font-size:clamp(23px,5.75vw,28px);margin:7px 0 0;max-width:70%}
+ #taskDetail{font-size:15px;line-height:1.35;max-width:62%;text-wrap:balance;margin:9px 0 17px}
  #startCourse{margin-top:auto;max-width:62%;padding:11px 14px;gap:10px;font-size:16px;min-height:46px;border-radius:14px}
  #startCourse::after{width:16px;height:15px}
  .meadow{width:min(62%,265px);right:-3%;bottom:-3px}
- #buddyBox{width:39%;left:43%;bottom:14%}
+ #buddyBox{width:52%;left:36%;height:84%}
  .plan-heading{margin:24px 0 12px;gap:8px}
  .plan-count{gap:8px;font-size:13px}
  #planBar{width:51px;height:6px}
